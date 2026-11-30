@@ -87,6 +87,74 @@ $$\tilde{z}_t = \frac{z_t}{T_{\text{path}}}, \quad p_t = \text{softmax}(\tilde{z
 
 $$Z_{\text{seq}} = \frac{\sum_{t \in S} w_t \cdot \tilde{z}_t}{\sum_{t \in S} w_t}, \quad \hat{y}_{\text{seq}} = \arg\max_{c \in \{1,\dots,8\}} Z_{\text{seq}, c}$$
 
+### 3.1 Detail aturan fuzzy (baseline, bisa di tuning ntar)
+
+Ke-27 aturan fuzzy berasal dari kombinasi penuh (*full Cartesian product*) **3 variabel input kontinu**, yang masing-masing dibagi menjadi **3 himpunan linguistik** ($3 \times 3 \times 3 = 27$ aturan) dalam sistem inferensi **Sugeno Orde-Nol** (*Zero-Order Sugeno FIS*). Setiap aturan berbentuk:
+
+$$\text{IF } (u_1 \text{ IS } A_i) \;\text{AND}\; (u_2 \text{ IS } B_j) \;\text{AND}\; (u_3 \text{ IS } C_k) \;\text{THEN}\; z_{\text{triage}} = c_{ijk},\; w_{\text{frame}} = \omega_{ij}$$
+
+#### 1. Definisi 3 Variabel Input & Himpunan Linguistik
+
+| Variabel Input | Himpunan $0$ | Himpunan $1$ | Himpunan $2$ | Sumber Sinyal |
+| --- | --- | --- | --- | --- |
+| **$u_1$: Keyakinan Model** ($i$) | `Rendah` ($\le 0{,}40 \to 0{,}65$) | `Sedang` ($0{,}45 \to 0{,}65 \to 0{,}85$) | `Tinggi` ($0{,}70 \to \ge 0{,}90$) | Probabilitas / margin terkalibrasi ($p_1 - p_2$) dari Stage 2A/2B |
+| **$u_2$: Reliabilitas Visual ROI** ($j$) | `Buruk` ($\le 30 \to 55$) | `Cukup` ($35 \to 55 \to 75$) | `Baik` ($60 \to \ge 85$) | Skor gabungan `det_conf`, rasio luas *bbox*, mode RGB/IR, dan ketajaman/kontras lokal ROI (skala $0\text{--}100$) |
+| **$u_3$: Kelangkaan Spesies** ($k$) | `Umum` (`deer`, `no_animals`) | `Menengah` (`bear`, `boar`, `hare`) | `Langka` (`badger`, `lynx`, `wolf`) | Invers frekuensi kelas pada distribusi PACTraD
+
+ |
+
+#### 2. Daftar Lengkap 27 Aturan (*Rule Base*)
+
+Setiap aturan menghasilkan dua nilai konsekuen konstan: **Skor Prioritas *Triage*** ($z_{\text{triage}} \in [10, 95]$) untuk antrean tinjauan ahli dan **Bobot Reliabilitas Frame** ($w_{\text{frame}} \in [0{,}04, 1{,}00]$) untuk agregasi *burst* (`sequence_id`).
+
+| ID | IF $u_1$ (Keyakinan) | AND $u_2$ (Visual ROI) | AND $u_3$ (Kelangkaan) | THEN $z_{\text{triage}}$ | Zona *Triage* | THEN $w_{\text{frame}}$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| **R01** | Rendah | Buruk | Umum | **95** | Critical Review | 0,04 |
+| **R02** | Rendah | Buruk | Menengah | **95** | Critical Review | 0,04 |
+| **R03** | Rendah | Buruk | Langka | **95** | Critical Review | 0,04 |
+| **R04** | Rendah | Cukup | Umum | **91** | Critical Review | 0,22 |
+| **R05** | Rendah | Cukup | Menengah | **95** | Critical Review | 0,22 |
+| **R06** | Rendah | Cukup | Langka | **95** | Critical Review | 0,22 |
+| **R07** | Rendah | Baik | Umum | **79** | Critical Review | 0,40 |
+| **R08** | Rendah | Baik | Menengah | **93** | Critical Review | 0,40 |
+| **R09** | Rendah | Baik | Langka | **95** | Critical Review | 0,40 |
+| **R10** | Sedang | Buruk | Umum | **71** | Critical Review | 0,34 |
+| **R11** | Sedang | Buruk | Menengah | **85** | Critical Review | 0,34 |
+| **R12** | Sedang | Buruk | Langka | **95** | Critical Review | 0,34 |
+| **R13** | Sedang | Cukup | Umum | **59** | Standard Review | 0,52 |
+| **R14** | Sedang | Cukup | Menengah | **73** | Critical Review | 0,52 |
+| **R15** | Sedang | Cukup | Langka | **87** | Critical Review | 0,52 |
+| **R16** | Sedang | Baik | Umum | **47** | Standard Review | 0,70 |
+| **R17** | Sedang | Baik | Menengah | **61** | Standard Review | 0,70 |
+| **R18** | Sedang | Baik | Langka | **75** | Critical Review | 0,70 |
+| **R19** | Tinggi | Buruk | Umum | **39** | Standard Review | 0,64 |
+| **R20** | Tinggi | Buruk | Menengah | **53** | Standard Review | 0,64 |
+| **R21** | Tinggi | Buruk | Langka | **67** | Standard Review | 0,64 |
+| **R22** | Tinggi | Cukup | Umum | **27** | Auto-Accept | 0,82 |
+| **R23** | Tinggi | Cukup | Menengah | **41** | Standard Review | 0,82 |
+| **R24** | Tinggi | Cukup | Langka | **55** | Standard Review | 0,82 |
+| **R25** | Tinggi | Baik | Umum | **15** | Auto-Accept | 1,00 |
+| **R26** | Tinggi | Baik | Menengah | **29** | Auto-Accept | 1,00 |
+| **R27** | Tinggi | Baik | Langka | **43** | Standard Review | 1,00 |
+
+#### 3. Rasionalisasi Desain & Mekanisme Inferensi
+
+* **Asal Nilai Konsekuen (Bukan Tebakan Acak):** Nilai tabel di atas diturunkan secara monotonik dari dua fungsi parametrik agar mudah dioptimasi di *validation set*:
+
+$$c_{ijk} = \operatorname{clip}\big(15 + 32(2 - i) + 12(2 - j) + 14k,\; 10,\; 95\big), \qquad \omega_{ij} = 0{,}04 + 0{,}30i + 0{,}18j$$
+
+
+
+Koefisien bobot $32 > 14 > 12$ pada *triage* menempatkan ketidakpastian model sebagai pemicu utama, disusul risiko konservasi spesies langka, lalu kualitas citra.
+* **Mengapa $w_{\text{frame}}$ Tidak Bergantung pada $u_3$ (Kelangkaan):** Pada agregasi *sequence/burst*, bobot $w_{\text{frame}}$ sengaja dibuat **invarian terhadap kelangkaan spesies** (hanya memakai $u_1$ dan $u_2$). Jika prediksi kelas langka diberi bobot agregasi lebih besar, satu frame buram *false positive* `wolf` bisa membajak keputusan seluruh *burst* yang sebenarnya berisi `deer`. Sebaliknya, pada *triage* ($z_{\text{triage}}$), kelangkaan wajib menaikkan prioritas verifikasi—itulah sebabnya **R27** (`Tinggi`, `Baik`, `Langka`) tetap masuk *Standard Review* (43) alih-alih *Auto-Accept* tanpa pengawasan.
+* **Penanganan *Overconfident Blur* (R16–R18 vs. R19–R21):** Pada bobot agregasi *burst*, kondisi `Sedang + Baik` ($w = 0{,}70$) diberi bobot lebih tinggi daripada `Tinggi + Buruk` ($w = 0{,}64$) agar frame malam yang buram tetapi *overconfident* tidak mendominasi frame lain dalam *burst* yang jauh lebih tajam.
+* **Perhitungan Defuzzifikasi Sugeno:** Untuk setiap aturan $r \in \{1, \dots, 27\}$, kekuatan aktivasi (*firing strength*) dihitung dengan operator minimum $\alpha_r = \min(\mu_{A_i}(u_1),\, \mu_{B_j}(u_2),\, \mu_{C_k}(u_3))$. Luaran akhir untuk satu frame adalah rata-rata tertimbang:
+
+$$s_{\text{triage}} = \frac{\sum_{r=1}^{27} \alpha_r \, c_r}{\sum_{r=1}^{27} \alpha_r}, \qquad w_t = \frac{\sum_{r=1}^{27} \alpha_r \, \omega_r}{\sum_{r=1}^{27} \alpha_r}$$
+
+
+
+Ambang zona operasional akhir ditetapkan pada: **Auto-Accept** ($s_{\text{triage}} \le 35$), **Standard Review** ($35 < s_{\text{triage}} \le 70$), dan **Critical Expert Review** ($s_{\text{triage}} > 70$).
 ---
 
 ## 3. Kontrak Alur Inferensi (Kerangka PyTorch)
@@ -141,6 +209,8 @@ class DualPathWildlifePipeline(nn.Module):
         pred_seq = z_seq.argmax(dim=-1).item()
         return pred_seq, z_seq, max(triages)
 ```
+
+
 
 ---
 
