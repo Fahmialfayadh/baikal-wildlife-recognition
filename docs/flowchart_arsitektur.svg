@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="860" viewBox="0 0 600 860" font-family="'Times New Roman', 'Nimbus Roman', 'Liberation Serif', Times, serif">
+  <defs>
+    <marker id="stealth" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="8" markerHeight="6.5" orient="auto">
+      <path d="M 0 0.5 L 10 4 L 0 7.5 L 2.4 4 Z" fill="#000000"/>
+    </marker>
+  </defs>
+
+  <!-- White Background -->
+  <rect width="600" height="860" fill="#ffffff"/>
+
+  <!-- Stage 0: Pra-split (dashed train-only / pre-split style) -->
+  <rect x="20" y="16" width="480" height="44" fill="#f5f5f5" stroke="#000000" stroke-width="0.85" stroke-dasharray="4,3"/>
+  <text x="260" y="34" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#000000">
+    Stage 0 (Pra-split): Rekonstruksi Grup &amp; Lokasi
+  </text>
+  <text x="260" y="50" text-anchor="middle" font-size="10.5" fill="#000000">
+    burst_group_id (IoU ≥ 0,50) + camera_cluster_id → Location-Disjoint Val &amp; Group-Stratified Test
+  </text>
+  <line x1="260" y1="60" x2="260" y2="80" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Input Trapezium -->
+  <polygon points="154,82 374,82 366,110 146,110" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="100" text-anchor="middle" font-size="12" fill="#000000">
+    Citra mentah <tspan font-style="italic">I</tspan> ∈ ℝ<tspan baseline-shift="super" font-size="8.5">H×W×3</tspan>
+  </text>
+  <line x1="260" y1="110" x2="260" y2="128" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Stage 1 -->
+  <rect x="115" y="130" width="290" height="54" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="147" text-anchor="middle" font-size="12" font-weight="bold" fill="#000000">
+    Stage 1: Localization &amp; Router
+  </text>
+  <text x="260" y="163" text-anchor="middle" font-size="11.5" fill="#000000">
+    MegaDetector V6 (PytorchWildlife)
+  </text>
+  <text x="260" y="178" text-anchor="middle" font-size="11.5" fill="#000000">
+    Uji τ<tspan baseline-shift="sub" font-size="8.5">det</tspan> ∈ {0,10, 0,15, 0,20}
+  </text>
+  <line x1="260" y1="184" x2="260" y2="204" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Decision Diamond -->
+  <polygon points="260,206 312,226 260,246 208,226" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="230" text-anchor="middle" font-size="11.5" fill="#000000">≥ 1 deteksi?</text>
+
+  <!-- Routing Lines -->
+  <polyline points="208,226 125,226 125,274" fill="none" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <polyline points="312,226 395,226 395,274" fill="none" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <text x="186" y="221" text-anchor="middle" font-size="10.5" fill="#000000">Ya</text>
+  <text x="338" y="221" text-anchor="middle" font-size="10.5" fill="#000000">Tidak</text>
+
+  <!-- Path Labels -->
+  <text x="119" y="254" text-anchor="end" font-size="10.5" fill="#000000">
+    <tspan font-weight="bold">Path A</tspan> (≥ 1-det)
+  </text>
+  <text x="119" y="267" text-anchor="end" font-size="10.5" fill="#000000">ROI + det_conf</text>
+
+  <text x="401" y="254" text-anchor="start" font-size="10.5" fill="#000000">
+    <tspan font-weight="bold">Path B</tspan>
+  </text>
+  <text x="401" y="267" text-anchor="start" font-size="10.5" fill="#000000">(0-det)</text>
+
+  <!-- Preprocessing Boxes -->
+  <rect x="20" y="276" width="210" height="40" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="125" y="293" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">Crop</tspan> ROI (margin +15–20%)
+  </text>
+  <text x="125" y="309" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">resize</tspan> 384 × 384
+  </text>
+
+  <rect x="290" y="276" width="210" height="40" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="395" y="293" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">Full-frame</tspan> (strip bawah 10% dipotong)
+  </text>
+  <text x="395" y="309" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">resize</tspan> 512 × 512
+  </text>
+
+  <line x1="125" y1="316" x2="125" y2="338" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <line x1="395" y1="316" x2="395" y2="338" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Train-Only Augmentation Box (dashed) -->
+  <rect x="20" y="340" width="480" height="56" fill="#f5f5f5" stroke="#000000" stroke-width="0.85" stroke-dasharray="4,3"/>
+  <text x="260" y="357" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#000000">
+    Augmentasi (fase latih): BA-Copy-Paste + <tspan font-style="italic">Sensor Augmentation</tspan>
+  </text>
+  <text x="260" y="373" text-anchor="middle" font-size="10.8" fill="#000000">
+    Harmonisasi latar <tspan font-style="italic">crop-level</tspan> (<tspan font-style="italic">Donor Bank</tspan> + <tspan font-style="italic">Background Bank</tspan> beda camera_cluster_id) &amp; Albumentations
+  </text>
+  <text x="260" y="388" text-anchor="middle" font-size="10.8" fill="#000000">
+    Keluaran: tensor latih selaras domain RGB/IR (khusus <tspan font-style="italic">train split</tspan>)
+  </text>
+
+  <line x1="125" y1="396" x2="125" y2="418" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <line x1="395" y1="396" x2="395" y2="418" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Stage 2A & 2B -->
+  <rect x="20" y="420" width="210" height="68" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="125" y="437" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#000000">
+    Stage 2A: Crop Species Classifier
+  </text>
+  <text x="125" y="453" text-anchor="middle" font-size="11" fill="#000000">
+    <tspan font-style="italic">Backbone</tspan> DINOv3
+  </text>
+  <text x="125" y="467" text-anchor="middle" font-size="10.5" fill="#000000">
+    (alt: ConvNeXt V2 / BioCLIP 2)
+  </text>
+  <text x="125" y="481" text-anchor="middle" font-size="10.5" fill="#000000">
+    + <tspan font-style="italic">Linear/MLP head</tspan> (<tspan font-style="italic">Logit Adj.</tspan>)
+  </text>
+
+  <rect x="290" y="420" width="210" height="68" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="395" y="437" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#000000">
+    Stage 2B: 0-det Rescue Classifier
+  </text>
+  <text x="395" y="453" text-anchor="middle" font-size="11" fill="#000000">
+    <tspan font-style="italic">Backbone</tspan> DINOv3
+  </text>
+  <text x="395" y="467" text-anchor="middle" font-size="10.5" fill="#000000">
+    (alt: ConvNeXt V2)
+  </text>
+  <text x="395" y="481" text-anchor="middle" font-size="10.5" fill="#000000">
+    + <tspan font-style="italic">Linear/MLP head</tspan> (<tspan font-style="italic">Smoothed LA</tspan>)
+  </text>
+
+  <!-- Merge Logits -->
+  <polyline points="125,488 125,516 260,516" fill="none" stroke="#000000" stroke-width="0.85"/>
+  <polyline points="395,488 395,516 260,516" fill="none" stroke="#000000" stroke-width="0.85"/>
+  <circle cx="260" cy="516" r="2.2" fill="#000000"/>
+  <line x1="260" y1="516" x2="260" y2="544" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <text x="131" y="505" text-anchor="start" font-size="10.5" fill="#000000">
+    <tspan font-style="italic">logit z</tspan><tspan baseline-shift="sub" font-size="8">A</tspan> ∈ ℝ<tspan baseline-shift="super" font-size="8">8</tspan>
+  </text>
+  <text x="389" y="505" text-anchor="end" font-size="10.5" fill="#000000">
+    <tspan font-style="italic">logit z</tspan><tspan baseline-shift="sub" font-size="8">B</tspan> ∈ ℝ<tspan baseline-shift="super" font-size="8">8</tspan>
+  </text>
+  <text x="266" y="531" text-anchor="start" font-size="10.5" fill="#000000">
+    {<tspan font-style="italic">z</tspan><tspan baseline-shift="sub" font-size="8">t</tspan>}<tspan baseline-shift="sub" font-size="8">t∈S</tspan>
+  </text>
+
+  <!-- Stage 3 Background Container (black!2 equivalent) -->
+  <rect x="20" y="538" width="445" height="222" fill="#fafafa" stroke="#000000" stroke-width="0.7"/>
+  <text x="30" y="555" text-anchor="start" font-size="10.5" font-weight="bold" fill="#000000">Stage 3</text>
+  <text x="30" y="569" text-anchor="start" font-size="10" fill="#000000">Kalibrasi,</text>
+  <text x="30" y="582" text-anchor="start" font-size="10" fill="#000000">ablasi <tspan font-style="italic">fuzzy</tspan>,</text>
+  <text x="30" y="595" text-anchor="start" font-size="10" fill="#000000">agregasi sekuens</text>
+
+  <!-- Temperature Scaling -->
+  <rect x="150" y="546" width="220" height="32" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="566" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">Temperature Scaling</tspan> (<tspan font-style="italic">T</tspan><tspan baseline-shift="sub" font-size="8">A</tspan>, <tspan font-style="italic">T</tspan><tspan baseline-shift="sub" font-size="8">B</tspan>)
+  </text>
+
+  <!-- Split into M4a (Tanpa Fuzzy) and M4b (Pakai Fuzzy) -->
+  <polyline points="260,578 260,594 140,594 140,608" fill="none" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <polyline points="260,578 260,594 355,594 355,608" fill="none" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- M4a: Tanpa Fuzzy -->
+  <rect x="38" y="610" width="204" height="58" fill="#f5f5f5" stroke="#000000" stroke-width="0.85" stroke-dasharray="4,3"/>
+  <text x="140" y="627" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">
+    M4a: Tanpa Fuzzy (Baseline)
+  </text>
+  <text x="140" y="643" text-anchor="middle" font-size="10.5" fill="#000000">
+    <tspan font-style="italic">Simple / Conf-Weighted</tspan>
+  </text>
+  <text x="140" y="658" text-anchor="middle" font-size="10.5" fill="#000000">
+    (<tspan font-style="italic">w</tspan><tspan baseline-shift="sub" font-size="8">t</tspan> = 1 atau max <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="8">t</tspan>)
+  </text>
+
+  <!-- M4b: Pakai Fuzzy -->
+  <rect x="256" y="610" width="198" height="58" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="355" y="627" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">
+    M4b: Pakai Fuzzy
+  </text>
+  <text x="355" y="643" text-anchor="middle" font-size="10.8" fill="#000000">
+    Sugeno FIS (27 aturan)
+  </text>
+  <text x="355" y="658" text-anchor="middle" font-size="10.2" fill="#000000">
+    <tspan font-style="italic">w</tspan><tspan baseline-shift="sub" font-size="8">t</tspan>(<tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="8">1</tspan>,<tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="8">2</tspan>); <tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="8">t</tspan>(<tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="8">1</tspan>,<tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="8">2</tspan>,<tspan font-style="italic">u</tspan><tspan baseline-shift="sub" font-size="8">3</tspan>)
+  </text>
+
+  <!-- Auxiliary Input Trapezium to M4b -->
+  <polygon points="496,612 586,612 574,666 484,666" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="535" y="629" text-anchor="middle" font-size="10.5" fill="#000000">{det_conf<tspan baseline-shift="sub" font-size="8">t</tspan>,</text>
+  <text x="535" y="644" text-anchor="middle" font-size="10.5" fill="#000000">ROI_qual<tspan baseline-shift="sub" font-size="8">t</tspan>,</text>
+  <text x="535" y="659" text-anchor="middle" font-size="10.5" fill="#000000"><tspan font-style="italic">r</tspan><tspan baseline-shift="sub" font-size="8">ŷ</tspan>}<tspan baseline-shift="sub" font-size="8">t∈S</tspan></text>
+  <line x1="490" y1="639" x2="455" y2="639" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Merge M4a & M4b -> Weighted Logit Pooling -->
+  <polyline points="140,668 140,688 260,688 260,702" fill="none" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+  <polyline points="355,668 355,688 260,688" fill="none" stroke="#000000" stroke-width="0.85"/>
+
+  <!-- Weighted Logit Pooling -->
+  <rect x="145" y="704" width="230" height="36" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="726" text-anchor="middle" font-size="11.5" fill="#000000">
+    <tspan font-style="italic">Weighted Logit Pooling</tspan> (<tspan font-style="italic">t</tspan> ∈ <tspan font-style="italic">S</tspan>)
+  </text>
+
+  <!-- Arrow to Output -->
+  <line x1="260" y1="740" x2="260" y2="778" stroke="#000000" stroke-width="0.85" marker-end="url(#stealth)"/>
+
+  <!-- Output Trapezium -->
+  <polygon points="104,780 424,780 416,810 96,810" fill="#ffffff" stroke="#000000" stroke-width="0.85"/>
+  <text x="260" y="799" text-anchor="middle" font-size="11.5" fill="#000000">
+    Prediksi final ŷ<tspan baseline-shift="sub" font-size="8">seq</tspan> dan skor prioritas <tspan font-style="italic">triage s</tspan><tspan baseline-shift="sub" font-size="8">t</tspan>
+  </text>
+
+  <!-- Legend -->
+  <rect x="20" y="828" width="24" height="13" fill="#f5f5f5" stroke="#000000" stroke-width="0.8" stroke-dasharray="3,2"/>
+  <text x="50" y="838" text-anchor="start" font-size="10.5" fill="#000000">
+    Modul hanya aktif pada fase latih / pra-split (atau varian baseline M4a)
+  </text>
+</svg>
