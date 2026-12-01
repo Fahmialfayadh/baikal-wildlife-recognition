@@ -7,7 +7,7 @@ Arsitektur pemodelan final menggunakan desain **Dual-Path Two-Stage Recognition 
 | Stage | Modul | Arsitektur / Mekanisme | Input | Output |
 | --- | --- | --- | --- | --- |
 | **Stage 0** | **Group & Location Reconstruction** | Rekonstruksi `burst_group_id` (IoU $\ge 0{,}50$ & resolusi sama) + `camera_cluster_id` (visual *background clustering*) | `dataset.json` mentah (6 kolom) | *Group-stratified* & *location-disjoint split* |
-| **Stage 1** | **Localization & Router** | MegaDetector V6 (`PytorchWildlife`, uji $\tau_{\text{det}} \in \{0{,}10, 0{,}15, 0{,}20\}$) | Citra mentah $I \in \mathbb{R}^{H \times W \times 3}$ | Rute **Path A** (`>=1-det`: ROI + `det_conf`) atau **Path B** (`0-det`) |
+| **Stage 1** | **Localization & Router** | Hybrid: *bbox* bawaan (`>=1-det`) + **MegaDetector V6** (`MDV6-yolov10-e`, $\tau_{\text{det}} = 0{,}15$) khusus `0-det` | Citra mentah $I \in \mathbb{R}^{H \times W \times 3}$ | Rute **Path A** (`>=1-det`: ROI + `det_conf`) atau **Path B** (`0-det`) |
 | **Augmentasi (Train)** | **BA-Copy-Paste + Sensor Aug** | *Crop-level* harmonisasi latar (*Donor Bank* + *Background Bank*) & `Albumentations` | *Crop* (Path A) / *Full-Frame* (Path B) | Tensor latih teraugmentasi selaras domain RGB/IR |
 | **Stage 2A** | **Crop Species Classifier** | Backbone **DINOv3** (atau ConvNeXt V2 / BioCLIP 2) + Linear/MLP Head | *Crop* ROI (+15–20% margin) di-*resize* $384 \times 384$ | *Logit* 8 kelas $z_A \in \mathbb{R}^8$ |
 | **Stage 2B** | **0-det Rescue Classifier** | Backbone **DINOv3** (atau ConvNeXt V2) + Linear/MLP Head | *Full-Frame* (strip bawah 10% dipotong) $512 \times 512$ | *Logit* 8 kelas $z_B \in \mathbb{R}^8$ |
@@ -26,9 +26,12 @@ Karena `dataset.json` hanya menyediakan 6 kolom (`image_name`, `object_detection
 
 ---
 
-### Stage 1: Lokalisasi & *Dual-Path Routing*
+### Stage 1: Lokalisasi & *Dual-Path Routing* (Strategi *Hybrid*)
 
-* **Model Deteksi (Beku) & Kalibrasi Ambang $\tau_{\text{det}}$:** Karena `min_conf` bawaan pada `dataset.json` tepat berada di `0,2000` (dengan tingkat *miss* `hare` 92,7% dan `badger` 49,7%), MegaDetector V6 (`MDV6-apa-rtdetr-e` atau `yolov10`) diuji terlebih dahulu pada sampel untuk membandingkan $\tau_{\text{det}} \in \{0{,}10, 0{,}15, 0{,}20\}$. Tujuannya melihat apakah ambang lebih rendah dapat menarik lebih banyak `hare`/`badger`/`wolf` ke Path A tanpa membanjiri *false positive*.
+* **Kalibrasi Empiris & Strategi *Hybrid*:** Berdasarkan uji sampel pada 467 citra terstratifikasi (`stage1_sample_calibration.csv`), menjalankan `MDV6-yolov10-e` pada seluruh data justru menurunkan deteksi `hare` yang sudah ada (dari `24,7%` menjadi `12,4%` pada $\tau_{\text{det}} = 0{,}20$), sementara pada subset `0-det` model ini menyelamatkan `75%` (`3/4`) `wolf` di `@0,20` dan `14,7%` (`11/75`) `badger` di `@0,15`. Oleh karena itu Stage 1 menggunakan rute *hybrid*:
+  * **98.481 citra `>=1-det` bawaan `dataset.json`:** dipertahankan langsung tanpa inferensi ulang (menjaga deteksi `hare` dan menghemat komputasi pada ~85 ribu `deer`).
+  * **18.492 citra `0-det` bawaan `dataset.json`:** diproses menggunakan `MDV6-yolov10-e` (`sparrow-engine-gpu`, $\tau_{\text{det}} = 0{,}15$) sebagai *rescue detector*. Citra `no_animals` yang ikut terdeteksi masuk sebagai *hard negative* tambahan ke Stage 2A, sedangkan sisanya tetap diarahkan ke Path B.
+  * *(Untuk skenario inferensi citra baru tanpa `dataset.json`, Stage 1 tetap menjalankan detektor penuh satu kali.)*
 * **Aturan Percabangan:**
   * **Path A (`>=1-det`):** Ambil *bounding box* dari detektor, tambahkan margin konteks 15–20% di keempat sisi, lalu lakukan *crop*. Jika terdapat lebih dari satu deteksi dalam satu frame, ambil kotak dengan skor `area * det_conf` terbesar (aturan spesies dominan) atau rata-ratakan *logit* dari *top-3* kotak berbobot luas area.
   * **Path B (`0-det`):** Alihkan gambar tanpa deteksi ke cabang penyelamat (bukan langsung divonis `no_animals`) agar `hare`, `badger`, dan `wolf` yang lolos detektor tetap diklasifikasikan. Potong 10% tepi bawah frame untuk menghilangkan *banner* kamera dan *timestamp* sebelum masuk ke *backbone*.
