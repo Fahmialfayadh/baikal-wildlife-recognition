@@ -225,4 +225,11 @@ __marimo__/
 .streamlit/secrets.toml
 
 
+# Pipeline artifacts (large data lives on Drive, not in git)
+artifacts/
+data/preprocessed/
+*.npy
+*.tar
+!tests/fixtures/*.tar
+
 ppt/
