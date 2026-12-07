@@ -13,8 +13,8 @@ import pandas as pd
 from src.data.geometry import parse_boxes, parse_confs
 
 TAIL_CLASSES = frozenset({"wolf", "lynx", "badger", "hare", "boar"})
-# Max frames kept per burst in train (plan: bear 15-20, deer 3-4, no_animals 0-det 1-2).
-BURST_CAPS = {"bear": 20, "deer": 4}
+# Max frames kept per burst in train (plan: bear 15-20, raised to 50 because bear has few large bursts; deer 3-4, no_animals 0-det 1-2).
+BURST_CAPS = {"bear": 50, "deer": 4}
 NO_ANIMALS_ZERO_DET_CAP = 2
 RESCUE_SOURCE = "mdv6_yolov10_e"
 RESCUE_MIN_CONF = 0.30

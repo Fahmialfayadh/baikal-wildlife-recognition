@@ -150,7 +150,7 @@ def test_split_and_prune_rules():
     assert tail["prune_keep"].all()
     kept = train[train["prune_keep"]]
     assert kept[kept["class"] == "deer"].groupby("burst_group_id").size().max() <= 4
-    assert kept[kept["class"] == "bear"].groupby("burst_group_id").size().max() <= 20
+    assert kept[kept["class"] == "bear"].groupby("burst_group_id").size().max() <= 50
     na = train[train["class"] == "no_animals"]
     assert na.loc[na["route_tau_015"] == "Path_A", "prune_keep"].all()
     zero_det = kept[(kept["class"] == "no_animals") & (kept["route_tau_015"] == "Path_B")]
