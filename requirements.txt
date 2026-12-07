@@ -1,0 +1,26 @@
+# Python >= 3.10 (uses PEP 604 unions and built-in generics).
+
+# Core preprocessing: config, materialization, parquet index, image I/O.
+numpy>=1.24
+pandas>=2.0
+pyarrow>=14.0
+Pillow>=10.0
+PyYAML>=6.0
+
+# Stage 2 augmentation. 2.x is required: std_range, num_holes_range, Compose(seed).
+albumentations>=2.0.8,<2.1
+
+# Preview / QC / EDA notebooks.
+matplotlib>=3.7
+seaborn>=0.13
+scipy>=1.11
+scikit-image>=0.22
+tqdm>=4.66
+ipython>=8.0
+
+# Tests.
+pytest>=8.0
+
+# Install separately, matching the runtime:
+# - torch, torchvision: choose the wheel for the target CUDA/CPU runtime.
+# - sparrow-engine-gpu, google.colab: Colab-only, already present in that runtime.
