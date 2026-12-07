@@ -1,6 +1,6 @@
 # Log Progres Proyek: Baikal Wildlife Recognition
 
-Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesuaiannya terhadap [architecture_plan.md](docs/architecture_plan.md). Anggota tim dapat menambahkan entri baru di bagian bawah sesuai format log yang sama.
+Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesuaiannya terhadap [architecture_plan v2.md](docs/architecture_plan%20v2.md) dan spesifikasi kurasi data pada [IMPORTANT.md](IMPORTANT.md). Anggota tim dapat menambahkan entri baru di bagian bawah sesuai format log yang sama.
 
 ---
 
@@ -8,11 +8,12 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 
 | Tahap | Deskripsi | Status | Output Utama |
 | --- | --- | --- | --- |
-| **Data Download** | Audit `dataset.json` + unduh arsip Zenodo ke `.tar` per class di GDrive | **Selesai** | `8 file <class>.tar`, `metadata.csv`, `dataset.json` |
-| **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` |
-| **Stage 0** | Rekonstruksi `camera_cluster_id` + Split 75 / 10 / 15 bebas *leakage* | **Berikutnya** | `stage0/manifest_splits.parquet` |
-| **Stage 2A & 2B** | Training *Crop Classifier* & *0-det Rescue Classifier* (+ BA-Copy-Paste) | **Belum** | Checkpoint model M1–M3 |
-| **Stage 3 & Evaluasi** | *Temperature Scaling* + Ablasi *Sequence Aggregation* (M4a vs M4b) | **Belum** | Tabel metrik M0–M4b |
+| **Data Download & Recovery** | Unduh arsip Zenodo + pemulihan selektif (`DEER_MAX_PER_BURST = 12`), perbaikan `deer.tar` -> `deer_part00.tar`, chunk maks. `3,5 GiB` | **Selesai** | `available_images_in_tars.parquet`, `deer_part00.tar`, `<class>_recovered_XX.tar` |
+| **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) resumable | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` (`34.440` citra aktif) |
+| **Stage 0** | Rekonstruksi `camera_cluster_id` (pHash) + Split `75/10/15` + Pruning `train`-only | **Dalam Revisi (Issue #9)** | `src/stage0/`, `script/stage0/build_manifest.ipynb`, `stage0/manifest_splits.parquet` |
+| **Preprocessing** | Materialisasi Dual-Path (`384x384` JPEG WebDataset shards) + fitur kualitas ROI | **Kode Siap** | `src/preprocess/`, `configs/preprocess_v1.yaml`, `script/preprocess/run_preprocess.ipynb` |
+| **Stage 2** | *Unified Dual-Path Classifier* (`ConvNeXt-V2-Tiny` / `DINOv2-Base`) + *Frozen-Embedding XGBoost* | **Dalam Pengerjaan (Issue #7)** | Branch `stage2`, checkpoint model & logits Val/Test |
+| **Stage 3 & Evaluasi** | *Temperature Scaling* + Ablasi *Sequence Aggregation* (Baseline vs Sugeno FIS) | **Belum** | Tabel metrik M0–M3b |
 
 ---
 
@@ -55,6 +56,37 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
   - **Inspeksi Visual (`wolf` malam IR):** serigala asli terdeteksi di `conf = 0,41–0,44`, sedangkan `conf = 0,19–0,21` pada beberapa frame merupakan *false positive* vegetasi terang IR di tepi frame.
 - **Kesesuaian Plan:** Masih sesuai [architecture_plan.md](docs/architecture_plan.md) dengan dua penyesuaian yang sudah didokumentasikan: (1) Stage 1 memakai rute *hybrid* (`0-det` saja pada `@0,15`), dan (2) saat training **Stage 2A** nanti, crop satwa hasil *rescue* `MDV6` perlu disaring `conf >= 0,30` sementara `no_animals` tetap memakai `>= 0,15` sebagai *hard negatives*.
 - **Langkah Berikutnya:** Lanjut ke **Stage 0** (`camera_cluster_id` + Split 75 / 10 / 15) menggunakan `110.305` citra yang tersedia pada `stage1_hybrid_detections.parquet`.
+
+---
+
+### [Log #03] Pemulihan Selektif Dataset, Konsolidasi Stage 1, & Pipeline Preprocessing
+- **Waktu:** `2026-12-05 – 2026-12-07`
+- **Bagian:** Recovery, Stage 1, & Preprocessing (`script/_download_gdrive/recover_missing_and_stage1.ipynb`, `script/stage1/stage1_megadetector.ipynb`, `script/stage1/inspect_stage1_samples.ipynb`, `src/common/`, `src/data/`, `src/preprocess/`, `configs/preprocess_v1.yaml`)
+- **Dikerjakan:**
+  - Memperbaiki arsip `deer.tar` terpotong `[EOF]` menjadi `deer_part00.tar` (`3.246` citra utuh) dan menyinkronkan indeks lokasi aktual pada `available_images_in_tars.parquet`.
+  - Menjalankan pemulihan selektif berbasis *HTTP Range Central Directory* (`DEER_MAX_PER_BURST = 12`, 100% untuk 7 kelas non-`deer`, packing chunk maks. `3,5 GiB` ke `<class>_recovered_XX.tar`) serta mengonsolidasikan *checkpointed Stage 1 resume* (`BATCH_SIZE = 500`) ke `script/stage1/stage1_megadetector.ipynb` §7.
+  - Memperbarui `script/stage1/inspect_stage1_samples.ipynb` agar membaca `actual_tar` dari `available_images_in_tars.parquet` dan mencocokkan anggota arsip berdasarkan `image_name`.
+  - Membangun pipeline materialisasi preprocessing WebDataset (`384x384` RGB letterbox, JPEG q92, sharding deterministik `crc32`, ekstraksi fitur kualitas/geometri ROI, QC otomatis, serta 47 unit test).
+- **Hasil:**
+  - Populasi aktif siap Stage 0 pada `stage1_hybrid_detections.parquet`: **`34.440` citra** — 100% untuk 6 kelas satwa non-`deer` (`badger` `877`, `bear` `7.177`, `boar` `2.249`, `hare` `2.172`, `lynx` `402`, `wolf` `207`), `9.333` `deer` (mencakup 100% seluruh `1.994` burst), dan `12.023` `no_animals` (sisa `6.338` `0-det` sengaja dihentikan agar terbebas dari batas kuota GPU tanpa *train-serve skew*).
+  - Pipeline preprocessing lulus seluruh unit test (`pytest`), siap dijalankan segera setelah `stage0/manifest_splits.parquet` final tersedia.
+- **Kesesuaian Plan:** Selaras dengan [architecture_plan v2.md](docs/architecture_plan%20v2.md); rincian teknis dan implikasi kurasi dicatat pada [IMPORTANT.md](IMPORTANT.md).
+
+---
+
+### [Log #04] Implementasi Awal Stage 0 & Audit Split / Pruning
+- **Waktu:** `2026-12-07`
+- **Bagian:** Stage 0 (`src/stage0/cluster.py`, `src/stage0/manifest.py`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`)
+- **Dikerjakan:**
+  - Membangun pipeline Stage 0 end-to-end: *join* 3 sumber input, ekstraksi thumbnail latar belakang ter-masking (`32x32` grayscale + 64-bit pHash DCT, resumable `.npz` cache per tar), *hierarchical clustering* per resolusi, *group-based split* `75/10/15`, pruning khusus `train`, serta unit test (`52` test lulus total di repositori).
+  - Melakukan audit kuantitatif atas hasil eksekusi awal pada `34.440` citra (`4.958` burst, `444` klaster kamera).
+- **Hasil & Temuan Audit:**
+  - Kontrak `validate_manifest`, nol *burst leakage*, nol overlap `camera_cluster_id` antara `train` dan `val`, serta distribusi `test` (`5.434` citra) sudah berjalan sesuai spesifikasi.
+  - Ditemukan dua isu yang perlu diperbaiki sebelum materialisasi preprocessing (tercatat pada **Issue #9**):
+    1. *Flat cap* `bear: 20` memotong `bear` di `train` dari `5.052 -> 334` karena `bear` hanya memiliki `77` burst dengan 3 mega-burst besar (`1.956`, `1.138`, `1.072`).
+    2. Veto keras `val_class_cap = 0.15` pada `split_groups()` menyebabkan kelas langka kosong/ekstrem di `val` (`wolf = 0`, `lynx = 1`, `hare = 23`, `badger = 36`).
+- **Langkah Berikutnya:**
+  - Menyelesaikan **Issue #9** (mengadopsi *Two-Stage Water-Filling* adaptasi GDP-CT — Sha et al., 2026 — dengan `R_prune = 40%` serta memperbaiki *greedy scored selection* untuk `val`), menjalankan ulang `build_manifest.ipynb`, lalu mengeksekusi materialisasi preprocessing (`script/preprocess/run_preprocess.ipynb`) dan melanjutkan **Stage 2** (**Issue #7**).
 
 ---
 
