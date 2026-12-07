@@ -10,7 +10,7 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 | --- | --- | --- | --- |
 | **Data Download** | Audit `dataset.json` + unduh arsip Zenodo ke `.tar` per class di GDrive | **Selesai** | `8 file <class>.tar`, `metadata.csv`, `dataset.json` |
 | **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` |
-| **Stage 0** | Rekonstruksi `camera_cluster_id` + Split 75 / 10 / 15 bebas *leakage* | **Berikutnya** | `splits_train_val_test.parquet` |
+| **Stage 0** | Rekonstruksi `camera_cluster_id` + Split 75 / 10 / 15 bebas *leakage* | **Berikutnya** | `stage0/manifest_splits.parquet` |
 | **Stage 2A & 2B** | Training *Crop Classifier* & *0-det Rescue Classifier* (+ BA-Copy-Paste) | **Belum** | Checkpoint model M1–M3 |
 | **Stage 3 & Evaluasi** | *Temperature Scaling* + Ablasi *Sequence Aggregation* (M4a vs M4b) | **Belum** | Tabel metrik M0–M4b |
 
