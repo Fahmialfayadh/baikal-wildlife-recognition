@@ -1,6 +1,6 @@
 # Dataset Curation, Recovery, & Split Specification
 
-Dokumen ini mendokumentasikan spesifikasi teknis pemulihan arsip (*recovery*), pra-pemangkasan (*pre-pruning*), rekonstruksi pengelompokan, pembagian `train / val / test`, serta metodologi *data pruning* yang digunakan dalam proyek *Baikal Wildlife Recognition*.
+Dokumen ini merupakan **acuan tunggal (*single source of truth*)** spesifikasi teknis pemulihan arsip (*recovery*), pra-pemangkasan (*pre-pruning*), rekonstruksi pengelompokan, pembagian `train / val / test`, serta angka final hasil eksekusi Stage 0 (`stage0/manifest_splits.parquet`) untuk proyek *Baikal Wildlife Recognition*. Ringkasan visual alur data dari akuisisi hingga augmentasi tersedia di [docs/flowchart_data_to_aug.svg](docs/flowchart_data_to_aug.svg).
 
 ---
 
@@ -37,9 +37,9 @@ Karena `dataset.json` hanya memuat 6 atribut (`image_name`, `class`, `width`, `h
 
 1. **`burst_group_id` (`script/_download_gdrive/download_baikal_to_gdrive.ipynb` §5 -> `metadata.csv`):**
    - Mengelompokkan frame berurutan sesuai indeks asli `dataset.json` ke grup `<class>_bXXXXX` apabila memiliki `class` identik, resolusi `width x height` identik, serta IoU kotak deteksi utama (`xyxy[0]`) berurutan `>= 0,50` (atau keduanya sama-sama `0-det`).
-   - Menghasilkan `5.449` burst pada `116.973` citra (`4.958` burst pada populasi aktif `34.440`).
+   - Menghasilkan `5.449` burst pada `116.973` citra (`5.327` burst pada populasi aktif `35.923`).
 2. **`camera_cluster_id` (`src/stage0/cluster.py`):**
-   - Untuk setiap `burst_group_id`, dipilih `1–3` frame representatif, area bbox satwa hasil Stage 1 di-mask (`NaN`), dirata-ratakan menjadi citra latar belakang grayscale `32x32`, dikodekan menjadi 64-bit pHash (DCT), lalu dikelompokkan per resolusi menggunakan *hierarchical clustering* berbasis jarak Hamming. Label klaster dipropagasikan ke seluruh anggota `burst_group_id` terkait.
+   - Untuk setiap `burst_group_id`, dipilih `1–3` frame representatif (`PER_GROUP = 3`), area bbox satwa hasil Stage 1 di-mask (`NaN`), dirata-ratakan menjadi citra latar belakang grayscale `32x32`, dikodekan menjadi 64-bit pHash (DCT), lalu dikelompokkan per resolusi menggunakan *hierarchical clustering* berbasis jarak Hamming dengan **`method = "complete"`** (mencegah *chaining* antar kamera malam IR yang sempat menggabungkan `98,6%` `wolf` dan `98,9%` `hare` saat memakai `"average"`). Label klaster dipropagasikan ke seluruh anggota `burst_group_id` terkait.
 
 ---
 
@@ -56,53 +56,81 @@ Karena unit pemindahan adalah grup utuh berukuran heterogen, realisasi proporsi 
 
 ### 3.2 Pemangkasan `train` Berbasis Adaptasi GDP-CT (Sha et al., 2026)
 - **Evaluasi tanpa *undersampling*:** `val` dan `test` dipertahankan 100% (`keep = (split != "train") | prune_keep`).
-- **Filter kualitas Stage 1 (`train`-only):** *crop* satwa hasil rescue `MDV6-yolov10-e` dengan confidence rendah (`class != "no_animals"`, `detector_source == "mdv6_yolov10_e"`, `0,15 <= max_animal_conf < 0,30`) diset `prune_keep = False` berdasarkan hasil audit visual yang menunjukkan tingginya *false positive* vegetasi/tepi pada rentang tersebut (`~67` frame pada 5 kelas ekor).
+- **Filter kualitas Stage 1 (`train`-only):** *crop* satwa hasil rescue `MDV6-yolov10-e` dengan confidence rendah (`class != "no_animals"`, `detector_source == "mdv6_yolov10_e"`, `0,15 <= max_animal_conf < 0,30`) diset `prune_keep = False` berdasarkan hasil audit visual yang menunjukkan tingginya *false positive* vegetasi/tepi pada rentang tersebut (`110` frame pada `train` final: `deer -49`, `hare -32`, `badger -13`, `wolf -11`, `boar -4`, `bear -1`). `no_animals` tetap dipertahankan di `>= 0,15` sebagai *hard negatives*.
 - **Two-Stage Water-Filling (adaptasi GDP-CT — Sha, Tian, & Zhang, 2026):**
-  - Menggunakan satu parameter pemangkasan `R_prune = 40%` (menghasilkan target `train ≈ 15.000–15.450`, konsisten dengan target `14.000–16.000` pada `docs/architecture_plan v2.md`).
-  - **Tahap 1 — *Class-Level Quota* ($\tau_C$):** mencari batas $\tau_C$ sehingga $\sum_c \min(N_c, \tau_C) = N_{\text{target}}$. Seluruh kelas di bawah $\tau_C$ (`wolf`, `lynx`, `badger`, `hare`, `boar`) dipertahankan 100%, sementara kelas mayoritas (`bear`, `deer`, `no_animals`) dipangkas seimbang pada batas $\tau_C \approx 3.700$.
-  - **Tahap 2 — *Group-Level Quota* ($\tau_P^c$ per `burst_group_id`):** algoritma *water-filling* yang sama diterapkan pada distribusi ukuran burst di dalam kelas mayoritas. Burst berukuran kecil tetap utuh 100% dan pengurangan terkonsentrasi pada mega-burst, menghindari pemangkasan berlebih seperti yang terjadi pada *flat cap* `bear` (`5.052 -> 334`). Khusus **`no_animals`**, karena jumlah `Path_A` (*hard negatives*) di `train` (`~4.044`) melebihi plafon $\tau_C$ (`~3.872`), kuota kelas dibagi **60% `Path_A` (`~2.323` *hard negatives*) / 40% `Path_B` (`~1.549` *empty full-frame* `0-det`)** (`NO_ANIMALS_PATH_A_SHARE = 0.60`), masing-masing di-*water-fill* per burst agar jalur `Path_B` tidak kosong (`0`) dan tetap seimbang terhadap `hare` `Path_B`.
+  - Menggunakan satu parameter pemangkasan `R_prune = 40%` (menghasilkan realisasi `train_kept = 15.933`, tepat di target `14.000–16.000` pada `docs/architecture_plan v2.md`).
+  - **Tahap 1 — *Class-Level Quota* ($\tau_C$):** mencari batas $\tau_C$ sehingga $\sum_c \min(N_c, \tau_C) = N_{\text{target}}$. Seluruh kelas di bawah $\tau_C$ (`wolf`, `lynx`, `badger`, `hare`, `boar`) dipertahankan 100% (`drop_gdpct = 0`), sementara kelas mayoritas (`bear`, `deer`, `no_animals`) dipangkas seimbang pada batas $\tau_C = 3.875\text{–}3.876$.
+  - **Tahap 2 — *Group-Level Quota* ($\tau_P^c$ per `burst_group_id`):** algoritma *water-filling* yang sama diterapkan pada distribusi ukuran burst di dalam kelas mayoritas. Burst berukuran kecil tetap utuh 100% dan pengurangan terkonsentrasi pada mega-burst, menghindari pemangkasan berlebih seperti yang terjadi pada *flat cap* `bear` (`5.052 -> 334`). Khusus **`no_animals`**, karena jumlah `Path_A` (*hard negatives*) di `train` melebihi plafon $\tau_C$ (`3.876`), kuota kelas dibagi **60% `Path_A` (*hard negatives*) / 40% `Path_B` (`0-det` *full-frame*)** (`NO_ANIMALS_PATH_A_SHARE = 0.60`), masing-masing di-*water-fill* per burst agar jalur `Path_B` tidak kosong (`0`) dan tetap seimbang terhadap `hare` `Path_B`.
   - **Tahap 3 — *Model-Free Instance Selection*:** menggantikan *Forgetting score* (yang memerlukan pelatihan pendahuluan) dengan `_spread_top(group, k)` pada `src/stage0/manifest.py`, yang membagi burst menjadi $k$ segmen urutan waktu (`seq_idx`) dan memilih frame dengan `max_animal_conf` tertinggi pada setiap segmen.
 
 ---
 
-## 4. Rincian Distribusi Kelas & Proporsi Split
+## 4. Hasil Final Distribusi Kelas & Proporsi Split (`stage0/manifest_splits.parquet`)
 
-Proyeksi distribusi pada populasi aktif **`34.440` citra** dengan split grup `75% / 10% / 15%` dan pruning `train` GDP-CT `R_prune = 40%` ($\tau_C \approx 3.700$):
+Realisasi final eksekusi Stage 0 (`seed = 42`, `PER_GROUP = 3`, `THRESHOLD = 0.10`, `LINKAGE_METHOD = "complete"`, `R_prune = 40%`, `NO_ANIMALS_PATH_A_SHARE = 0.60`), lulus `validate_manifest` dengan `0` *burst leakage* dan `0` overlap `camera_cluster_id` antara `train` dan `val`.
 
-### 4.1 Distribusi per Kelas
+### 4.1 Distribusi Final Siap Latih & Evaluasi (`keep = True`, Total `25.191`)
 
-| Class | Dataset Asli (`100%`) | Populasi Aktif (`100%`) | `val` (`~10%`, Utuh) | `test` (`~15%`, Utuh) | `train` Sebelum Prune (`~75%`) | `train` Sesudah Prune (`R_prune=40%`) | Total Dipakai (`keep=True`) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `wolf` | 207 (0,18%) | 207 (0,60%) | ~21 | ~31 | ~155 | ~144 (0,93%) | ~196 |
-| `lynx` | 402 (0,34%) | 402 (1,17%) | ~40 | ~60 | ~302 | ~302 (1,95%) | ~402 |
-| `badger` | 877 (0,75%) | 877 (2,55%) | ~88 | ~132 | ~657 | ~644 (4,17%) | ~864 |
-| `hare` | 2.172 (1,86%) | 2.172 (6,31%) | ~217 | ~326 | ~1.629 | ~1.589 (10,28%) | ~2.132 |
-| `boar` | 2.249 (1,92%) | 2.249 (6,53%) | ~225 | ~337 | ~1.687 | ~1.684 (10,89%) | ~2.246 |
-| `bear` | 7.177 (6,14%) | 7.177 (20,84%) | ~718 | ~1.077 | ~5.382 | ~3.699 (23,93%) | ~5.494 |
-| `deer` | 85.528 (73,12%) | 9.333 (27,10%) | ~933 | ~1.400 | ~7.000 | ~3.698 (23,92%) | ~6.031 |
-| `no_animals` | 18.361 (15,70%) | 12.023 (34,91%) | ~1.202 | ~1.803 | ~9.018 | ~3.698 (23,92%) | ~6.703 |
-| **Total** | **116.973** | **34.440** | **~3.444** | **~5.166** | **~25.830** | **~15.458** | **~24.068** |
-| **Rasio max/min** | **413,2x** | **58,2x** | ~57x | ~58x | ~58,2x | **~25,7x** | — |
+Tabel utama jumlah citra yang benar-benar masuk ke preprocessing dan pemodelan Stage 2:
 
-*(Selisih kecil pada `wolf` `-11`, `badger` `-13`, `hare` `-40`, dan `boar` `-3` di kolom `train` sesudah pruning berasal dari filter rescue MDV6 dengan `0,15 <= conf < 0,30`.)*
-
-### 4.2 Proporsi Total Split
-
-| Tahap | `train` | `val` | `test` | Total |
+| Class | `train` (Final) | `val` (Utuh) | `test` (Utuh) | Total Dipakai (`keep=True`) |
 | --- | ---: | ---: | ---: | ---: |
-| **Sebelum pruning (populasi aktif)** | ~75,0% (`~25.830`) | ~10,0% (`~3.444`) | ~15,0% (`~5.166`) | `34.440` |
-| **Sesudah pruning (`keep = True`)** | ~64,2% (`~15.458`) | ~14,3% (`~3.444`) | ~21,5% (`~5.166`) | `~24.068` |
+| `wolf` | 127 (0,80%) | 35 | 34 | 196 |
+| `lynx` | 290 (1,82%) | 51 | 61 | 402 |
+| `badger` | 616 (3,87%) | 88 | 160 | 864 |
+| `hare` | 1.592 (9,99%) | 217 | 331 | 2.140 |
+| `boar` | 1.682 (10,56%) | 226 | 337 | 2.245 |
+| `bear` | 3.875 (24,32%) | 718 | 1.224 | 5.817 |
+| `deer` | 3.875 (24,32%) | 984 | 1.400 | 6.259 |
+| `no_animals` | 3.876 (24,33%) | 1.359 | 2.033 | 7.268 |
+| **Total** | **15.933 (63,2%)** | **3.678 (14,6%)** | **5.580 (22,2%)** | **25.191 (100%)** |
+| **Rasio max/min** | **30,5x** | 38,8x | 59,8x | — |
 
-Penurunan pangsa relatif `train` dari `~75%` menjadi `~64%` merupakan konsekuensi langsung dari kebijakan pemangkasan khusus `train` sambil menjaga `val` dan `test` tetap utuh.
+### 4.2 Tahap 1: Mentah → Populasi Aktif → Split Awal (`35.923` Citra)
+
+Distribusi sebelum pemangkasan `train` (proporsi split awal `74,2% train / 10,2% val / 15,5% test`):
+
+| Class | Mentah (`dataset.json`) | Populasi Aktif (Stage 1) | `train` Awal | `val` (Utuh) | `test` (Utuh) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `wolf` | 207 (0,18%) | 207 | 138 | 35 (16,9%) | 34 (16,4%) |
+| `lynx` | 402 (0,34%) | 402 | 290 | 51 (12,7%) | 61 (15,2%) |
+| `badger` | 877 (0,75%) | 877 | 629 | 88 (10,0%) | 160 (18,2%) |
+| `hare` | 2.172 (1,86%) | 2.172 | 1.624 | 217 (10,0%) | 331 (15,2%) |
+| `boar` | 2.249 (1,92%) | 2.249 | 1.686 | 226 (10,0%) | 337 (15,0%) |
+| `bear` | 7.177 (6,14%) | 7.177 | 5.235 | 718 (10,0%) | 1.224 (17,1%) |
+| `deer` | 85.528 (73,12%) | 9.333 | 6.949 | 984 (10,5%) | 1.400 (15,0%) |
+| `no_animals` | 18.361 (15,70%) | 13.506 | 10.114 | 1.359 (10,1%) | 2.033 (15,1%) |
+| **Total** | **116.973** | **35.923** | **26.665 (74,2%)** | **3.678 (10,2%)** | **5.580 (15,5%)** |
+| **Rasio max/min** | **413,2x** | **65,2x** | 73,3x | 38,8x | 59,8x |
+
+*(Selisih `116.973 → 35.923` berasal dari pre-pruning `deer` `-76.195` dan penghentian sisa `no_animals` `0-det` `-4.855`; seluruh 6 kelas satwa non-`deer` tetap 100% utuh.)*
+
+### 4.3 Tahap 2: Audit Pemangkasan Khusus `train` (`26.665 → 15.933`)
+
+Pemangkasan hanya berlaku pada `train` (`val` dan `test` tetap 100% utuh):
+
+| Class | `train` Awal | Filter Rescue (`0,15–0,30`) | `train` Layak | Pruning GDP-CT (`R_prune=40%`) | `train` Final |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `wolf` | 138 | -11 | 127 | 0 | 127 |
+| `lynx` | 290 | 0 | 290 | 0 | 290 |
+| `badger` | 629 | -13 | 616 | 0 | 616 |
+| `hare` | 1.624 | -32 | 1.592 | 0 | 1.592 |
+| `boar` | 1.686 | -4 | 1.682 | 0 | 1.682 |
+| `bear` | 5.235 | -1 | 5.234 | -1.359 | 3.875 |
+| `deer` | 6.949 | -49 | 6.900 | -3.025 | 3.875 |
+| `no_animals` | 10.114 | 0 | 10.114 | -6.238 | 3.876 |
+| **Total** | **26.665** | **-110** | **26.555** | **-10.622** | **15.933** |
+
+*(Seluruh 5 kelas ekor memiliki `0` pemotongan pada GDP-CT. Pada `no_animals`, `train` Final `3.876` dibagi `60% Path_A / 40% Path_B`, sehingga pangsa `train` turun dari `74,2%` menjadi `63,2%` dari total `25.191` citra aktif.)*
 
 ---
 
 ## 5. Implikasi Metodologis & Batasan Evaluasi
 
-1. **Integritas kelas langka dan kejadian unik:** seluruh 6 kelas satwa non-`deer` dipertahankan 100% dari `dataset.json` pada populasi aktif, dan seluruh `1.994` burst `deer` tetap terwakili. Lebih dari 99% frame yang dikeluarkan berasal dari redundansi burst pada `deer`, `no_animals`, dan `bear`.
-2. **Penanganan *long-tail*:** pemangkasan terkelompok (*grouped data pruning*) mengikuti prinsip **GDP-CT** (Sha et al., 2026) dan **Cunha et al. (2023)** untuk menghindari kerusakan keragaman latar akibat *random undersampling* 1:1. Sisa ketimpangan `~25,7x` pada `train` ditangani menggunakan *Logit Adjustment Cross-Entropy* (Menon et al., 2021) pada Stage 2.
-3. **Konsistensi distribusi rute (`no_animals`):** seluruh `12.023` citra `no_animals` aktif telah melalui Stage 1 (`MDV6-yolov10-e`) secara seragam, sedangkan `6.338` citra yang dihentikan tidak dimasukkan ke Stage 0, sehingga distribusi rute `Path_A` / `Path_B` bebas dari *train-serve skew*.
-4. **Cakupan perbandingan terhadap PACTraD (`M0`):** karena pra-pemangkasan `deer` (`DEER_MAX_PER_BURST = 12`) dilakukan sebelum splitting, proporsi `deer` pada `val` dan `test` adalah `~27%` dibandingkan `73%` pada dataset penuh PACTraD. Oleh karena itu, perbandingan performa terhadap baseline difokuskan pada **Macro-F1**, **Balanced Accuracy**, dan **per-class Recall/F1** yang invarian terhadap proporsi frekuensi kelas, bukan *Accuracy* atau *Weighted-F1* mentah.
+1. **Integritas kelas langka dan kejadian unik:** seluruh 6 kelas satwa non-`deer` dipertahankan 100% dari `dataset.json` pada populasi aktif, seluruh `1.994` burst `deer` tetap terwakili, dan 5 kelas ekor memiliki `drop_gdpct = 0` pada pruning GDP-CT. Lebih dari 99% frame yang dikeluarkan berasal dari redundansi burst pada `deer`, `no_animals`, dan `bear`.
+2. **Penanganan *long-tail*:** pemangkasan terkelompok (*grouped data pruning*) mengikuti prinsip **GDP-CT** (Sha et al., 2026) dan **Cunha et al. (2023)** untuk menghindari kerusakan keragaman latar akibat *random undersampling* 1:1. Sisa ketimpangan `30,5x` pada `train` ditangani menggunakan *Logit Adjustment Cross-Entropy* (Menon et al., 2021) pada Stage 2.
+3. **Konsistensi distribusi rute (`no_animals`):** seluruh `13.506` citra `no_animals` aktif telah melalui Stage 1 (`MDV6-yolov10-e`) secara seragam, sedangkan `4.855` citra yang dihentikan tidak dimasukkan ke Stage 0, sehingga distribusi rute `Path_A` / `Path_B` bebas dari *train-serve skew*. Di `train`, kuota `no_animals` (`3.876`) dibagi `60% Path_A / 40% Path_B` agar kedua rute terwakili kuat.
+4. **Cakupan perbandingan terhadap PACTraD (`M0`):** karena pra-pemangkasan `deer` (`DEER_MAX_PER_BURST = 12`) dilakukan sebelum splitting, proporsi `deer` pada `val` dan `test` adalah `~26%` dibandingkan `73%` pada dataset penuh PACTraD. Oleh karena itu, perbandingan performa terhadap baseline difokuskan pada **Macro-F1**, **Balanced Accuracy**, dan **per-class Recall/F1** yang invarian terhadap proporsi frekuensi kelas, bukan *Accuracy* atau *Weighted-F1* mentah.
 
 ---
 

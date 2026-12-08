@@ -9,8 +9,8 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 | Tahap | Deskripsi | Status | Output Utama |
 | --- | --- | --- | --- |
 | **Data Download & Recovery** | Unduh arsip Zenodo + pemulihan selektif (`DEER_MAX_PER_BURST = 12`), perbaikan `deer.tar` -> `deer_part00.tar`, chunk maks. `3,5 GiB` | **Selesai** | `available_images_in_tars.parquet`, `deer_part00.tar`, `<class>_recovered_XX.tar` |
-| **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) resumable | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` (`34.440` citra aktif) |
-| **Stage 0** | Rekonstruksi `camera_cluster_id` (pHash) + Split `75/10/15` + Pruning GDP-CT `train`-only | **Kode Siap, Menunggu Run Colab (Issue #9)** | `src/stage0/`, `script/stage0/build_manifest.ipynb`, `stage0/manifest_splits.parquet` |
+| **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) resumable | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` (`35.923` citra aktif) |
+| **Stage 0** | Rekonstruksi `camera_cluster_id` (pHash `complete` linkage) + Split `75/10/15` + Pruning GDP-CT `train`-only | **Selesai (Issue #9)** | `src/stage0/`, `script/stage0/build_manifest.ipynb`, `stage0/manifest_splits.parquet` (`25.191` `keep=True`) |
 | **Preprocessing** | Materialisasi Dual-Path (`384x384` JPEG WebDataset shards) + fitur kualitas ROI | **Kode Siap** | `src/preprocess/`, `configs/preprocess_v1.yaml`, `script/preprocess/run_preprocess.ipynb` |
 | **Stage 2** | *Unified Dual-Path Classifier* (`ConvNeXt-V2-Tiny` / `DINOv2-Base`) + *Frozen-Embedding XGBoost* | **Dalam Pengerjaan (Issue #7)** | Branch `stage2`, checkpoint model & logits Val/Test |
 | **Stage 3 & Evaluasi** | *Temperature Scaling* + Ablasi *Sequence Aggregation* (Baseline vs Sugeno FIS) | **Belum** | Tabel metrik M0–M3b |
@@ -99,16 +99,18 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
   - Menambahkan opsi `method` linkage (`"average"` / `"complete"`) di `cluster_hashes()` & `run()`, logging transparansi jumlah per tahap, serta tabel audit waterfall & diagnostik klaster per kelas di `script/stage0/build_manifest.ipynb`.
   - Menambahkan 5 unit test baru (heavy-tailed `bear`, klaster multi-kelas/besar `wolf` & `hare`, `complete` linkage, validasi `finalize()`) dan flowchart alur data terbaru di `docs/flowchart_data_to_aug.svg`.
 - **Hasil:**
-  - Verifikasi lokal: unit test lulus (`pytest -v`) dan `build_manifest.ipynb` lulus `ipynb_validate`.
-  - **Audit Run Pertama di Colab (`35.923` citra aktif, `5.327` burst, `THRESHOLD = 0,10`, `1.465` klaster):**
-    - Populasi aktual di Drive tercatat **`35.923` citra** (`no_animals = 13.506`, lebih besar `+1.483` dibanding catatan awal `34.440`).
-    - Pruning GDP-CT berhasil menyeimbangkan mayoritas (`bear = 3.871`, `deer = 3.871`, `no_animals = 3.872`, 5 kelas ekor `drop_gdpct = 0`, total `train_kept = 16.129`, rasio max/min `60,4x -> 23,2x`).
-    - Ditemukan 2 temuan kritis dari audit waterfall & tabel split yang langsung diperbaiki di commit berikutnya:
-      1. **`no_animals` `Path_B = 0/6.037` di `train`** karena `Path_A = 4.044 > tau_C = 3.872` menghabiskan seluruh kuota kelas → diubah ke pembagian kuota **`60% Path_A / 40% Path_B`** (`NO_ANIMALS_PATH_A_SHARE = 0.60`, water-filled per burst di kedua rute; didokumentasikan di `IMPORTANT.md` §3.2).
-      2. **`val` berhenti terlalu dini pada `wolf` (`3` / `1,4%`) dan `hare` (`24` / `1,1%`)** karena penalti overshoot `4.0 * over^2` di `_val_score()` dan `min_val_frames = 2` → diperbaiki dengan bobot defisit fokus `2.0 * deficit` vs `1.0 * over` serta ambang minimal `min_val_frac = 0,05` sebelum *early stop*.
-- **Kesesuaian Plan:** Selaras dengan spesifikasi `IMPORTANT.md` (§3–§4) dan Issue #9.
+  - Verifikasi lokal: **`59` unit test lulus (`pytest -v`)** dan `build_manifest.ipynb` lulus `ipynb_validate`.
+  - **Iterasi Audit & Finalisasi di Colab (`35.923` citra aktif, `5.327` burst):**
+    - Audit awal menemukan 2 celah (`no_animals` `Path_B = 0` di `train`, serta *chaining* `"average"` linkage yang menggabungkan `98,6%` `wolf` dan `98,9%` `hare` ke 1 klaster).
+    - Setelah perbaikan `NO_ANIMALS_PATH_A_SHARE = 0.60`, bobot `_val_score` (`min_val_frac = 0,05`), dan **`THRESHOLD = 0,10` + `LINKAGE_METHOD = "complete"`**, seluruh DoD Issue #9 lulus:
+      - `ManifestReport(rows=35.923, kept=25.191)` | `0` *burst leakage* | `0` overlap `camera_cluster_id` antara `train` dan `val`.
+      - **`val` (utuh, `3.678` / `10,2%`):** `wolf 35` (`16,9%`), `lynx 51` (`12,7%`), `badger 88` (`10,0%`), `hare 217` (`10,0%`), `boar 226` (`10,0%`), `bear 718` (`10,0%`), `deer 984` (`10,5%`), `no_animals 1.359` (`10,1%`).
+      - **`test` (utuh, `5.580` / `15,5%`):** seluruh 8 kelas di `15,0%–18,2%`.
+      - **`train` (`26.665` raw → `−110` `drop_rescue` → `−10.622` `drop_gdpct` → `15.933` kept):** 5 kelas ekor `drop_gdpct = 0`, mayoritas seimbang (`bear 3.875`, `deer 3.875`, `no_animals 3.876` dengan `60% Path_A / 40% Path_B`), rasio max/min `73,3x -> 30,5x`.
+    - Tabel lengkap per kelas & spesifikasi final disinkronkan di acuan tunggal [IMPORTANT.md](IMPORTANT.md) (§4) dan [docs/flowchart_data_to_aug.svg](docs/flowchart_data_to_aug.svg).
+- **Kesesuaian Plan:** Selaras penuh dengan [IMPORTANT.md](IMPORTANT.md), [docs/architecture_plan v2.md](docs/architecture_plan%20v2.md), dan seluruh DoD Issue #9.
 - **Langkah Berikutnya:**
-  - Jalankan ulang `script/stage0/build_manifest.ipynb` di Colab setelah fix `60/40 no_animals` & `val` scoring (uji juga `LINKAGE_METHOD = "complete"` di `THRESHOLD = 0.15–0.18`), verifikasi `wolf`/`hare` di `val` serta `no_animals Path_B > 0`, lalu lanjutkan ke `script/preprocess/run_preprocess.ipynb`.
+  - Jalankan `script/preprocess/run_preprocess.ipynb` di Colab di atas `stage0/manifest_splits.parquet` final (`25.191` citra `keep=True`) untuk menghasilkan WebDataset shards `384×384` + `index.parquet` (sekaligus audit proporsi RGB vs IR dari kolom `is_ir_grayscale`), lalu lanjut ke training **Stage 2** (**Issue #7**).
 
 ---
 

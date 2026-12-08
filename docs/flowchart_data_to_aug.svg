@@ -84,14 +84,14 @@
 
   <!-- Drop 2 -->
   <line x1="581" y1="162" x2="581" y2="218" class="arr-dash" marker-end="url(#ah-d)"/>
-  <text x="590" y="194" class="f edge">−6.338</text>
+  <text x="590" y="194" class="f edge">−4.855</text>
   <rect x="498" y="222" width="166" height="50" rx="7" class="box-dash"/>
   <text x="581" y="244" text-anchor="middle" class="f hd">Drop: no_animals 0-det</text>
   <text x="581" y="260" text-anchor="middle" class="f sub">keluar sebelum Stage 0</text>
 
   <!-- Flow 3 -> Decision -->
   <line x1="664" y1="134" x2="740" y2="134" class="arr" marker-end="url(#ah)"/>
-  <text x="702" y="124" text-anchor="middle" class="f edge">34.440</text>
+  <text x="702" y="124" text-anchor="middle" class="f edge">35.923</text>
   <text x="702" y="149" text-anchor="middle" class="f edge-m">populasi aktif</text>
 
   <!-- Decision: Bbox bawaan? -->
@@ -110,7 +110,7 @@
 
   <!-- Branch Tidak (0-det) -->
   <path d="M 804 172 L 804 222 L 972 222" class="arr" marker-end="url(#ah)"/>
-  <text x="888" y="213" text-anchor="middle" class="f edge">12.130</text>
+  <text x="888" y="213" text-anchor="middle" class="f edge">13.613</text>
   <text x="888" y="236" text-anchor="middle" class="f edge-m">Tidak (0-det)</text>
 
   <rect x="976" y="196" width="160" height="52" rx="7" class="box"/>
@@ -138,7 +138,7 @@
   <line x1="1370" y1="254" x2="1408" y2="254" class="arr"/>
 
   <rect x="612" y="298" width="256" height="24" rx="12" class="pill"/>
-  <text x="740" y="314" text-anchor="middle" class="f edge">34.440 citra · Stage 1 selesai (0 drop)</text>
+  <text x="740" y="314" text-anchor="middle" class="f edge">35.923 citra · Stage 1 selesai (0 drop)</text>
 
   <!-- ====================================================================== -->
   <!-- BAND B: STAGE 0, PREPROCESSING & AUGMENTASI                            -->
@@ -148,51 +148,51 @@
   <!-- Node B1: Cluster & Split -->
   <rect x="28" y="360" width="164" height="60" rx="7" class="box"/>
   <text x="110" y="386" text-anchor="middle" class="f hd">Cluster &amp; Split</text>
-  <text x="110" y="403" text-anchor="middle" class="f sub">pHash · 75 / 10 / 15</text>
+  <text x="110" y="403" text-anchor="middle" class="f sub">pHash complete · 75/10/15</text>
 
   <!-- Upper track: val + test bypasses pruning (100% utuh) -->
   <line x1="192" y1="390" x2="824" y2="390" class="arr" marker-end="url(#ah)"/>
-  <text x="508" y="380" text-anchor="middle" class="f edge">val (~3.444) + test (~5.166) = ~8.610</text>
+  <text x="508" y="380" text-anchor="middle" class="f edge">val (3.678) + test (5.580) = 9.258</text>
   <text x="508" y="404" text-anchor="middle" class="f edge-m">100% utuh (0 drop, tanpa pruning)</text>
 
   <!-- Lower track: train -->
   <path d="M 110 420 L 110 490 L 236 490" class="arr" marker-end="url(#ah)"/>
-  <text x="174" y="480" text-anchor="middle" class="f edge">~25.830</text>
-  <text x="174" y="504" text-anchor="middle" class="f edge-m">train (~75%)</text>
+  <text x="174" y="480" text-anchor="middle" class="f edge">26.665</text>
+  <text x="174" y="504" text-anchor="middle" class="f edge-m">train (74,2%)</text>
 
   <!-- Node B2: Filter Rescue (train only) -->
   <rect x="240" y="460" width="184" height="60" rx="7" class="box-dash"/>
   <text x="332" y="486" text-anchor="middle" class="f hd">Filter Rescue (train)</text>
   <text x="332" y="503" text-anchor="middle" class="f sub">satwa mdv6 0,15–0,30</text>
 
-  <!-- Drop 3: -67 -->
+  <!-- Drop 3: -110 -->
   <line x1="332" y1="520" x2="332" y2="572" class="arr-dash" marker-end="url(#ah-d)"/>
-  <text x="342" y="550" class="f edge">−67</text>
-  <rect x="218" y="576" width="228" height="64" rx="7" class="box-dash"/>
+  <text x="342" y="550" class="f edge">−110</text>
+  <rect x="202" y="576" width="260" height="64" rx="7" class="box-dash"/>
   <text x="332" y="596" text-anchor="middle" class="f hd">Drop FP vegetasi/tepi</text>
-  <text x="332" y="612" text-anchor="middle" class="f sub">wolf −11 · badger −13 · hare −40 · boar −3</text>
+  <text x="332" y="612" text-anchor="middle" class="f sub">deer −49 · hare −32 · bdg −13 · wolf −11 · lain −5</text>
   <text x="332" y="628" text-anchor="middle" class="f sub">(no_animals ≥ 0,15 tetap lolos)</text>
 
   <!-- Flow B2 -> B3 -->
   <line x1="424" y1="490" x2="516" y2="490" class="arr" marker-end="url(#ah)"/>
-  <text x="470" y="480" text-anchor="middle" class="f edge">~25.763</text>
+  <text x="470" y="480" text-anchor="middle" class="f edge">26.555</text>
 
   <!-- Node B3: GDP-CT Pruning (train only) -->
   <rect x="520" y="460" width="184" height="60" rx="7" class="box-dash"/>
   <text x="612" y="486" text-anchor="middle" class="f hd">GDP-CT Pruning</text>
-  <text x="612" y="503" text-anchor="middle" class="f sub">R_prune = 40% (τ_C ~3.700)</text>
+  <text x="612" y="503" text-anchor="middle" class="f sub">R_prune = 40% (τ_C = 3.875)</text>
 
-  <!-- Drop 4: ~-10.305 -->
+  <!-- Drop 4: -10.622 -->
   <line x1="612" y1="520" x2="612" y2="572" class="arr-dash" marker-end="url(#ah-d)"/>
-  <text x="622" y="550" class="f edge">~−10.305</text>
-  <rect x="498" y="576" width="228" height="64" rx="7" class="box-dash"/>
+  <text x="622" y="550" class="f edge">−10.622</text>
+  <rect x="490" y="576" width="244" height="64" rx="7" class="box-dash"/>
   <text x="612" y="596" text-anchor="middle" class="f hd">Drop redundansi mayoritas</text>
-  <text x="612" y="612" text-anchor="middle" class="f sub">bear · deer · no_animals (Path B)</text>
+  <text x="612" y="612" text-anchor="middle" class="f sub">bear · deer · no_animals (60% A / 40% B)</text>
   <text x="612" y="628" text-anchor="middle" class="f sub">5 kelas ekor: 0 drop (100% utuh)</text>
 
   <!-- Flow B3 -> Preprocessing -->
   <path d="M 704 490 L 792 490 L 792 414 L 824 414" class="arr" marker-end="url(#ah)"/>
-  <text x="748" y="480" text-anchor="middle" class="f edge">~15.458</text>
+  <text x="748" y="480" text-anchor="middle" class="f edge">15.933</text>
   <text x="748" y="504" text-anchor="middle" class="f edge-m">train final</text>
 
   <!-- Node B4: Preprocessing -->
@@ -201,11 +201,11 @@
   <text x="922" y="407" text-anchor="middle" class="f sub">Path A: +18% | Path B: −10%</text>
   <text x="922" y="423" text-anchor="middle" class="f sub">+ fitur is_ir_grayscale</text>
 
-  <text x="922" y="357" text-anchor="middle" class="f edge">~24.068 citra (keep = True)</text>
+  <text x="922" y="357" text-anchor="middle" class="f edge">25.191 citra (keep = True)</text>
 
   <!-- Split to Eval vs Train Augmentation -->
   <line x1="1016" y1="388" x2="1102" y2="388" class="arr" marker-end="url(#ah)"/>
-  <text x="1059" y="378" text-anchor="middle" class="f edge">~8.610</text>
+  <text x="1059" y="378" text-anchor="middle" class="f edge">9.258</text>
   <text x="1059" y="402" text-anchor="middle" class="f edge-m">val + test</text>
 
   <rect x="1106" y="364" width="166" height="48" rx="7" class="box"/>
@@ -213,7 +213,7 @@
   <text x="1189" y="401" text-anchor="middle" class="f sub">0 augmentasi acak</text>
 
   <path d="M 1016 416 L 1044 416 L 1044 490 L 1102 490" class="arr" marker-end="url(#ah)"/>
-  <text x="1073" y="481" text-anchor="middle" class="f edge">~15.458</text>
+  <text x="1073" y="481" text-anchor="middle" class="f edge">15.933</text>
   <text x="1073" y="504" text-anchor="middle" class="f edge-m">train</text>
 
   <rect x="1106" y="460" width="166" height="60" rx="7" class="box-dash"/>
@@ -230,5 +230,5 @@
 
   <!-- Clean 1-line Wolf note at bottom -->
   <line x1="28" y1="664" x2="1452" y2="664" stroke="#E5E5E5" stroke-width="1"/>
-  <text x="28" y="684" class="f"><tspan class="foot-b">Jejak wolf (207 → ~196):</tspan><tspan dx="6" class="foot">207 utuh di Recovery &amp; Stage 1 → Split (~155 train / ~21 val / ~31 test) → −11 di Filter Rescue train → 0 drop di GDP-CT → ~196 masuk Stage 2.</tspan></text>
+  <text x="28" y="684" class="f"><tspan class="foot-b">Jejak wolf (207 → 196):</tspan><tspan dx="6" class="foot">207 utuh di Recovery &amp; Stage 1 → Split (138 train / 35 val / 34 test) → −11 di Filter Rescue train → 0 drop di GDP-CT → 196 masuk Stage 2 (127 tr / 35 va / 34 te).</tspan></text>
 </svg>
