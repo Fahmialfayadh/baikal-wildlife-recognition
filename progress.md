@@ -10,7 +10,7 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 | --- | --- | --- | --- |
 | **Data Download & Recovery** | Unduh arsip Zenodo + pemulihan selektif (`DEER_MAX_PER_BURST = 12`), perbaikan `deer.tar` -> `deer_part00.tar`, chunk maks. `3,5 GiB` | **Selesai** | `available_images_in_tars.parquet`, `deer_part00.tar`, `<class>_recovered_XX.tar` |
 | **Stage 1** | Kalibrasi `MDV6-yolov10-e` + *Hybrid Detection* (`0-det` rescue) resumable | **Selesai** | `stage1_sample_calibration.csv`, `stage1_hybrid_detections.parquet` (`34.440` citra aktif) |
-| **Stage 0** | Rekonstruksi `camera_cluster_id` (pHash) + Split `75/10/15` + Pruning `train`-only | **Dalam Revisi (Issue #9)** | `src/stage0/`, `script/stage0/build_manifest.ipynb`, `stage0/manifest_splits.parquet` |
+| **Stage 0** | Rekonstruksi `camera_cluster_id` (pHash) + Split `75/10/15` + Pruning GDP-CT `train`-only | **Kode Siap, Menunggu Run Colab (Issue #9)** | `src/stage0/`, `script/stage0/build_manifest.ipynb`, `stage0/manifest_splits.parquet` |
 | **Preprocessing** | Materialisasi Dual-Path (`384x384` JPEG WebDataset shards) + fitur kualitas ROI | **Kode Siap** | `src/preprocess/`, `configs/preprocess_v1.yaml`, `script/preprocess/run_preprocess.ipynb` |
 | **Stage 2** | *Unified Dual-Path Classifier* (`ConvNeXt-V2-Tiny` / `DINOv2-Base`) + *Frozen-Embedding XGBoost* | **Dalam Pengerjaan (Issue #7)** | Branch `stage2`, checkpoint model & logits Val/Test |
 | **Stage 3 & Evaluasi** | *Temperature Scaling* + Ablasi *Sequence Aggregation* (Baseline vs Sugeno FIS) | **Belum** | Tabel metrik M0–M3b |
@@ -87,6 +87,23 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
     2. Veto keras `val_class_cap = 0.15` pada `split_groups()` menyebabkan kelas langka kosong/ekstrem di `val` (`wolf = 0`, `lynx = 1`, `hare = 23`, `badger = 36`).
 - **Langkah Berikutnya:**
   - Menyelesaikan **Issue #9** (mengadopsi *Two-Stage Water-Filling* adaptasi GDP-CT — Sha et al., 2026 — dengan `R_prune = 40%` serta memperbaiki *greedy scored selection* untuk `val`), menjalankan ulang `build_manifest.ipynb`, lalu mengeksekusi materialisasi preprocessing (`script/preprocess/run_preprocess.ipynb`) dan melanjutkan **Stage 2** (**Issue #7**).
+
+---
+
+### [Log #05] Perbaikan Stage 0 (Issue #9: GDP-CT Water-Filling & Greedy Val Split)
+- **Waktu:** `2026-12-08`
+- **Bagian:** Stage 0 (`src/stage0/manifest.py`, `src/stage0/cluster.py`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`, `docs/flowchart_data_to_aug.svg`)
+- **Dikerjakan:**
+  - Mengganti *flat burst cap* manual (`bear: 20`, `deer: 4`) dengan `water_fill_keep()` dan 2-stage GDP-CT pruning (`R_prune = 0,40`) di `src/stage0/manifest.py`: Step 1 kuota kelas ($\tau_C$), Step 2 kuota burst ($\tau_P^c$) dengan prioritas 100% `Path_A` pada `no_animals`, Step 3 `_spread_top()`.
+  - Memperbaiki `split_groups()` menggunakan *greedy scored selection* per `camera_cluster_id` (`val_class_cap = 0,35`, fallback `0,50` bila `< 2` frame, serta penjaga sisa klaster/burst untuk `train + test`) dan menambahkan validasi kelengkapan kelas di `finalize()`.
+  - Menambahkan opsi `method` linkage (`"average"` / `"complete"`) di `cluster_hashes()` & `run()`, logging transparansi jumlah per tahap, serta tabel audit waterfall & diagnostik klaster per kelas di `script/stage0/build_manifest.ipynb`.
+  - Menambahkan 5 unit test baru (heavy-tailed `bear`, klaster multi-kelas/besar `wolf` & `hare`, `complete` linkage, validasi `finalize()`) dan flowchart alur data terbaru di `docs/flowchart_data_to_aug.svg`.
+- **Hasil:**
+  - Verifikasi lokal: **`57` unit test lulus (`pytest -v`)** dan `build_manifest.ipynb` lulus `ipynb_validate`.
+  - Eksekusi ulang di Colab pada `34.440` citra Drive: *menunggu run `script/stage0/build_manifest.ipynb` untuk mengisi angka final `manifest_splits.parquet`*.
+- **Kesesuaian Plan:** Selaras dengan spesifikasi `IMPORTANT.md` (§3–§4) dan Issue #9.
+- **Langkah Berikutnya:**
+  - Jalankan `script/stage0/build_manifest.ipynb` di Colab, cek tabel diagnostik `n_clusters` (ketatkan `THRESHOLD` / `"complete"` bila ada kelas `< 3` klaster), tempel angka final ke log ini, lalu jalankan `script/preprocess/run_preprocess.ipynb` untuk menghasilkan WebDataset shards & audit proporsi RGB vs IR (`is_ir_grayscale`).
 
 ---
 
