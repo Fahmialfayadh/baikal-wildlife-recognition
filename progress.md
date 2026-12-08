@@ -99,11 +99,16 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
   - Menambahkan opsi `method` linkage (`"average"` / `"complete"`) di `cluster_hashes()` & `run()`, logging transparansi jumlah per tahap, serta tabel audit waterfall & diagnostik klaster per kelas di `script/stage0/build_manifest.ipynb`.
   - Menambahkan 5 unit test baru (heavy-tailed `bear`, klaster multi-kelas/besar `wolf` & `hare`, `complete` linkage, validasi `finalize()`) dan flowchart alur data terbaru di `docs/flowchart_data_to_aug.svg`.
 - **Hasil:**
-  - Verifikasi lokal: **`57` unit test lulus (`pytest -v`)** dan `build_manifest.ipynb` lulus `ipynb_validate`.
-  - Eksekusi ulang di Colab pada `34.440` citra Drive: *menunggu run `script/stage0/build_manifest.ipynb` untuk mengisi angka final `manifest_splits.parquet`*.
+  - Verifikasi lokal: unit test lulus (`pytest -v`) dan `build_manifest.ipynb` lulus `ipynb_validate`.
+  - **Audit Run Pertama di Colab (`35.923` citra aktif, `5.327` burst, `THRESHOLD = 0,10`, `1.465` klaster):**
+    - Populasi aktual di Drive tercatat **`35.923` citra** (`no_animals = 13.506`, lebih besar `+1.483` dibanding catatan awal `34.440`).
+    - Pruning GDP-CT berhasil menyeimbangkan mayoritas (`bear = 3.871`, `deer = 3.871`, `no_animals = 3.872`, 5 kelas ekor `drop_gdpct = 0`, total `train_kept = 16.129`, rasio max/min `60,4x -> 23,2x`).
+    - Ditemukan 2 temuan kritis dari audit waterfall & tabel split yang langsung diperbaiki di commit berikutnya:
+      1. **`no_animals` `Path_B = 0/6.037` di `train`** karena `Path_A = 4.044 > tau_C = 3.872` menghabiskan seluruh kuota kelas → diubah ke pembagian kuota **`60% Path_A / 40% Path_B`** (`NO_ANIMALS_PATH_A_SHARE = 0.60`, water-filled per burst di kedua rute; didokumentasikan di `IMPORTANT.md` §3.2).
+      2. **`val` berhenti terlalu dini pada `wolf` (`3` / `1,4%`) dan `hare` (`24` / `1,1%`)** karena penalti overshoot `4.0 * over^2` di `_val_score()` dan `min_val_frames = 2` → diperbaiki dengan bobot defisit fokus `2.0 * deficit` vs `1.0 * over` serta ambang minimal `min_val_frac = 0,05` sebelum *early stop*.
 - **Kesesuaian Plan:** Selaras dengan spesifikasi `IMPORTANT.md` (§3–§4) dan Issue #9.
 - **Langkah Berikutnya:**
-  - Jalankan `script/stage0/build_manifest.ipynb` di Colab, cek tabel diagnostik `n_clusters` (ketatkan `THRESHOLD` / `"complete"` bila ada kelas `< 3` klaster), tempel angka final ke log ini, lalu jalankan `script/preprocess/run_preprocess.ipynb` untuk menghasilkan WebDataset shards & audit proporsi RGB vs IR (`is_ir_grayscale`).
+  - Jalankan ulang `script/stage0/build_manifest.ipynb` di Colab setelah fix `60/40 no_animals` & `val` scoring (uji juga `LINKAGE_METHOD = "complete"` di `THRESHOLD = 0.15–0.18`), verifikasi `wolf`/`hare` di `val` serta `no_animals Path_B > 0`, lalu lanjutkan ke `script/preprocess/run_preprocess.ipynb`.
 
 ---
 

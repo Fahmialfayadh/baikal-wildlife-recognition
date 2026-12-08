@@ -13,6 +13,7 @@ import pandas as pd
 from src.data.geometry import parse_boxes, parse_confs
 
 DEFAULT_PRUNE_RATIO = 0.40
+NO_ANIMALS_PATH_A_SHARE = 0.60
 RESCUE_SOURCE = "mdv6_yolov10_e"
 RESCUE_MIN_CONF = 0.30
 ROUTE_FLOOR = 0.15
@@ -81,9 +82,10 @@ def water_fill_keep(counts: dict[str, int], target_keep: int) -> dict[str, int]:
 
 def _val_score(counts: pd.Series, target: pd.Series, focus_cls: str) -> float:
     rel = (counts - target) / target
-    deficit = max(0.0, float(-rel[focus_cls]))
-    overshoot = float(np.square(np.maximum(0.0, rel)).sum())
-    return deficit + 4.0 * overshoot
+    focus_rel = float(rel[focus_cls])
+    focus_penalty = 2.0 * max(0.0, -focus_rel) + max(0.0, focus_rel)
+    other_over = np.maximum(0.0, rel.drop(index=focus_cls))
+    return focus_penalty + 2.5 * float(np.square(other_over).sum())
 
 
 def _pick_val_clusters(
@@ -92,6 +94,7 @@ def _pick_val_clusters(
     *,
     val_frac: float,
     val_class_cap: float,
+    min_val_frac: float = 0.05,
     min_val_frames: int = 2,
 ) -> set[str]:
     """Greedy scored selection of whole camera clusters, rarest class first."""
@@ -134,6 +137,7 @@ def _pick_val_clusters(
         return True
 
     for cls in n_class.sort_values(kind="stable").index:
+        min_needed = max(min_val_frames, int(round(min_val_frac * n_class[cls])))
         while val_counts[cls] < target[cls]:
             candidates = [
                 cluster
@@ -141,7 +145,7 @@ def _pick_val_clusters(
                 if cluster not in val_clusters and per_cluster.at[cluster, cls] > 0
             ]
             feasible = [c for c in candidates if is_feasible(c, val_class_cap)]
-            if not feasible and val_counts[cls] < min_val_frames:
+            if not feasible and val_counts[cls] < min_needed:
                 feasible = [c for c in candidates if is_feasible(c, 0.50)]
             if not feasible:
                 break
@@ -150,7 +154,8 @@ def _pick_val_clusters(
                 (_val_score(val_counts + per_cluster.loc[c], target, cls), tie[c], c)
                 for c in feasible
             )
-            if val_counts[cls] >= min_val_frames and best_score >= _val_score(val_counts, target, cls):
+            current_score = _val_score(val_counts, target, cls)
+            if val_counts[cls] >= min_needed and best_score >= current_score:
                 break
 
             val_clusters.add(best_cluster)
@@ -213,10 +218,28 @@ def split_groups(
     return split
 
 
+def _allocate_no_animals_routes(
+    path_a_count: int,
+    path_b_count: int,
+    quota: int,
+    path_a_share: float = NO_ANIMALS_PATH_A_SHARE,
+) -> tuple[int, int]:
+    """Split ``no_animals`` quota across Path_A (hard negs) and Path_B (0-det)."""
+    target_a = min(path_a_count, round(path_a_share * quota))
+    target_b = min(path_b_count, quota - target_a)
+    leftover = quota - (target_a + target_b)
+    if leftover > 0:
+        extra_a = min(path_a_count - target_a, leftover)
+        target_a += extra_a
+        target_b += min(path_b_count - target_b, leftover - extra_a)
+    return target_a, target_b
+
+
 def prune_keep(
     df: pd.DataFrame,
     *,
     prune_ratio: float = DEFAULT_PRUNE_RATIO,
+    no_animals_path_a_share: float = NO_ANIMALS_PATH_A_SHARE,
 ) -> pd.Series:
     """Train-only GDP-CT two-stage water-filling pruning; val/test stay intact."""
     is_train = df["split"] == "train"
@@ -244,11 +267,11 @@ def prune_keep(
         if cls == "no_animals":
             path_a = cls_df[cls_df["route_tau_015"] == "Path_A"]
             path_b = cls_df[cls_df["route_tau_015"] != "Path_A"]
-            if len(path_a) <= quota:
-                keep.loc[path_a.index] = True
-                _keep_by_burst_quota(path_b, quota - len(path_a), keep)
-            else:
-                _keep_by_burst_quota(path_a, quota, keep)
+            quota_a, quota_b = _allocate_no_animals_routes(
+                len(path_a), len(path_b), quota, no_animals_path_a_share
+            )
+            _keep_by_burst_quota(path_a, quota_a, keep)
+            _keep_by_burst_quota(path_b, quota_b, keep)
         else:
             _keep_by_burst_quota(cls_df, quota, keep)
 

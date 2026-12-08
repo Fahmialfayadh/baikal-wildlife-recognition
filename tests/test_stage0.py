@@ -198,9 +198,10 @@ def test_split_and_prune_rules():
     assert tail["prune_keep"].all()
 
     na = train[train["class"] == "no_animals"]
-    na_path_a = na[na["route_tau_015"] == "Path_A"]
-    if len(na_path_a) <= len(kept[kept["class"] == "no_animals"]):
-        assert na_path_a["prune_keep"].all()
+    na_kept = kept[kept["class"] == "no_animals"]
+    if len(na) > len(na_kept):
+        assert (na_kept["route_tau_015"] == "Path_A").sum() > 0
+        assert (na_kept["route_tau_015"] == "Path_B").sum() > 0
 
     assert df.loc[df["split"] != "train", "keep"].all()
     for split_name in ("val", "test"):
@@ -241,20 +242,53 @@ def test_prune_heavy_tailed_bear_preserves_small_bursts():
     counts = kept["class"].value_counts()
     assert abs(counts["bear"] - counts["deer"]) <= 1
     assert abs(counts["bear"] - counts["no_animals"]) <= 1
-    # All Path_A hard negatives in no_animals are preserved before Path_B.
-    na_path_a = df[(df["class"] == "no_animals") & (df["route_tau_015"] == "Path_A")]
-    assert keep.loc[na_path_a.index].all()
+    # Both Path_A (hard negatives) and Path_B (0-det) are preserved under 60/40 split.
+    na_kept = kept[kept["class"] == "no_animals"]
+    na_pa_kept = int((na_kept["route_tau_015"] == "Path_A").sum())
+    na_pb_kept = int((na_kept["route_tau_015"] == "Path_B").sum())
+    assert na_pa_kept > 0 and na_pb_kept > 0
+    assert na_pa_kept + na_pb_kept == counts["no_animals"]
+
+
+def test_prune_no_animals_preserves_path_b_when_path_a_exceeds_quota():
+    rows = []
+    # 5 small tail classes below tau_C + bear/deer/no_animals above tau_C.
+    for cls, n in [("wolf", 10), ("lynx", 15), ("badger", 20), ("hare", 25), ("boar", 30)]:
+        for i in range(n):
+            rows.append(_row(f"{cls}_{i}.jpg", cls, f"{cls}_b{i % 3}"))
+    for cls in ("bear", "deer"):
+        for b in range(10):
+            for i in range(40):
+                rows.append(_row(f"{cls}_{b}_{i}.jpg", cls, f"{cls}_b{b}"))
+    # no_animals has 500 Path_A (larger than class quota ~250) + 500 Path_B.
+    for b in range(20):
+        for i in range(25):
+            rows.append(_row(f"na_a_{b}_{i}.jpg", "no_animals", f"na_a_b{b}", route="Path_A"))
+            rows.append(_row(f"na_b_{b}_{i}.jpg", "no_animals", f"na_b_b{b}", route="Path_B"))
+
+    df = pd.DataFrame(rows)
+    df["seq_idx"] = np.arange(len(df))
+    df["split"] = "train"
+    df["max_animal_conf"] = df["max_animal_conf"].fillna(0.0)
+    keep = prune_keep(df, prune_ratio=0.40)
+    na_kept = df[keep & (df["class"] == "no_animals")]
+
+    pa_kept = int((na_kept["route_tau_015"] == "Path_A").sum())
+    pb_kept = int((na_kept["route_tau_015"] == "Path_B").sum())
+    assert pa_kept == round(0.60 * len(na_kept))
+    assert pb_kept == len(na_kept) - pa_kept
+    assert pb_kept > 0
 
 
 def test_split_rare_classes_with_multiclass_and_large_clusters():
     rows = []
-    # wolf has one dominant burst (>40%) plus smaller bursts in shared cameras.
-    wolf_spec = [("cam_w0", 90), ("cam_w1", 25), ("cam_w2", 22), ("cam_w3", 35), ("cam_w4", 35)]
+    # wolf has one tiny cluster (3 frames) + one dominant cluster (>40%) + medium clusters.
+    wolf_spec = [("cam_w_tiny", 3), ("cam_w0", 87), ("cam_w1", 25), ("cam_w2", 22), ("cam_w3", 35), ("cam_w4", 35)]
     for i, (cam, n) in enumerate(wolf_spec):
         for j in range(n):
             rows.append((_row(f"wolf_{i}_{j}.jpg", "wolf", f"wolf_b{i}"), cam))
-    # hare has 3 bursts >15% each plus smaller bursts.
-    hare_spec = [("cam_h0", 180), ("cam_h1", 170), ("cam_h2", 160), ("cam_h3", 90), ("cam_h4", 80), ("cam_w1", 50)]
+    # hare has one tiny cluster (20 frames) + 3 bursts >15% each + medium clusters.
+    hare_spec = [("cam_h_tiny", 20), ("cam_h0", 180), ("cam_h1", 170), ("cam_h2", 160), ("cam_h3", 90), ("cam_h4", 80), ("cam_w1", 50)]
     for i, (cam, n) in enumerate(hare_spec):
         for j in range(n):
             rows.append((_row(f"hare_{i}_{j}.jpg", "hare", f"hare_b{i}"), cam))

@@ -20,14 +20,14 @@ Pemulihan dilakukan melalui `script/_download_gdrive/recover_missing_and_stage1.
 4. **Indeks Lokasi Aktual:** pemetaan lokasi fisik citra merujuk sepenuhnya pada `available_images_in_tars.parquet` (`image_name`, `actual_tar`), menggantikan kolom `tar_file` statis pada `metadata.csv`.
 5. **Stage 1 Bertahap (`stage1_megadetector.ipynb` §7):** inferensi `MDV6-yolov10-e` dijalankan khusus pada citra `0-det` yang belum tercatat, dengan *atomic parquet checkpoint* setiap `BATCH_SIZE = 500` citra ke `stage1_mdv6/stage1_hybrid_detections.parquet`.
 
-### 1.3 Kebijakan Seleksi Populasi Aktif (`116.973 -> 40.778 -> 34.440`)
+### 1.3 Kebijakan Seleksi Populasi Aktif (`116.973 -> 40.778 -> 35.923`)
 Fungsi `select_target_images()` menerapkan aturan deterministik berbasis kelas dan burst:
 
 | Tahap | Perubahan | Sisa | Spesifikasi Aturan |
 | --- | ---: | ---: | --- |
 | **Dataset mentah (`dataset.json`)** | — | **`116.973`** | 8 kelas; `deer` `85.528` (`73,12%`), 5 kelas ekor total `5.907` (`5,05%`). |
 | **1. Pemulihan selektif (`DEER_MAX_PER_BURST = 12`)** | `-76.195` | `40.778` | **7 kelas non-`deer` dipertahankan 100%.** Pada `deer`: seluruh `0-det` dan `3.246` file utuh awal dipertahankan, lalu setiap `burst_group_id` dilengkapi secara merata (`np.linspace` terhadap urutan `dataset.json`) hingga maks. `12` frame/burst (**100% seluruh `1.994` burst `deer` tetap terwakili**). Batas `12` menyediakan ~3x ruang seleksi kualitas di Stage 0 dan cadangan sekuens untuk `val`/`test`. |
-| **2. Penghentian sisa `no_animals` `0-det`** | `-6.338` | **`34.440`** | Seluruh 7 kelas satwa selesai 100% di Stage 1. Pemrosesan MDV6 untuk sisa `6.338` `no_animals` `0-det` dihentikan karena keterbatasan kuota GPU; `12.023` citra `no_animals` aktif (`65,5%`) telah melewati Stage 1 secara seragam dan tetap menjadi kelas terbesar (`34,91%` dari populasi aktif). |
+| **2. Penghentian sisa `no_animals` `0-det`** | `-4.855` | **`35.923`** | Seluruh 7 kelas satwa selesai 100% di Stage 1. Pemrosesan MDV6 untuk sisa `4.855` `no_animals` `0-det` dihentikan karena keterbatasan kuota GPU; **`13.506` citra `no_animals` aktif (`73,6%`)** telah melewati Stage 1 secara seragam dan tetap menjadi kelas terbesar (`37,60%` dari populasi aktif `35.923` / `5.327` burst). *(Catatan: angka `34.440` pada log awal adalah sebelum 1.483 citra `no_animals` terakhir selesai di-checkpoint ke `stage1_hybrid_detections.parquet`.)* |
 
 ---
 
@@ -60,7 +60,7 @@ Karena unit pemindahan adalah grup utuh berukuran heterogen, realisasi proporsi 
 - **Two-Stage Water-Filling (adaptasi GDP-CT — Sha, Tian, & Zhang, 2026):**
   - Menggunakan satu parameter pemangkasan `R_prune = 40%` (menghasilkan target `train ≈ 15.000–15.450`, konsisten dengan target `14.000–16.000` pada `docs/architecture_plan v2.md`).
   - **Tahap 1 — *Class-Level Quota* ($\tau_C$):** mencari batas $\tau_C$ sehingga $\sum_c \min(N_c, \tau_C) = N_{\text{target}}$. Seluruh kelas di bawah $\tau_C$ (`wolf`, `lynx`, `badger`, `hare`, `boar`) dipertahankan 100%, sementara kelas mayoritas (`bear`, `deer`, `no_animals`) dipangkas seimbang pada batas $\tau_C \approx 3.700$.
-  - **Tahap 2 — *Group-Level Quota* ($\tau_P^c$ per `burst_group_id`):** algoritma *water-filling* yang sama diterapkan pada distribusi ukuran burst di dalam kelas mayoritas. Burst berukuran kecil tetap utuh 100% dan pengurangan terkonsentrasi pada mega-burst, menghindari pemangkasan berlebih seperti yang terjadi pada *flat cap* `bear` (`5.052 -> 334`). Pada `no_animals`, seluruh `Path_A` (*hard negatives*) diprioritaskan terlebih dahulu sebelum *water-filling* pada burst `Path_B` (`0-det`).
+  - **Tahap 2 — *Group-Level Quota* ($\tau_P^c$ per `burst_group_id`):** algoritma *water-filling* yang sama diterapkan pada distribusi ukuran burst di dalam kelas mayoritas. Burst berukuran kecil tetap utuh 100% dan pengurangan terkonsentrasi pada mega-burst, menghindari pemangkasan berlebih seperti yang terjadi pada *flat cap* `bear` (`5.052 -> 334`). Khusus **`no_animals`**, karena jumlah `Path_A` (*hard negatives*) di `train` (`~4.044`) melebihi plafon $\tau_C$ (`~3.872`), kuota kelas dibagi **60% `Path_A` (`~2.323` *hard negatives*) / 40% `Path_B` (`~1.549` *empty full-frame* `0-det`)** (`NO_ANIMALS_PATH_A_SHARE = 0.60`), masing-masing di-*water-fill* per burst agar jalur `Path_B` tidak kosong (`0`) dan tetap seimbang terhadap `hare` `Path_B`.
   - **Tahap 3 — *Model-Free Instance Selection*:** menggantikan *Forgetting score* (yang memerlukan pelatihan pendahuluan) dengan `_spread_top(group, k)` pada `src/stage0/manifest.py`, yang membagi burst menjadi $k$ segmen urutan waktu (`seq_idx`) dan memilih frame dengan `max_animal_conf` tertinggi pada setiap segmen.
 
 ---
