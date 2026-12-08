@@ -377,3 +377,31 @@ def test_stage0_report_helpers_reconcile_counts():
 
     report = verify_manifest_dod(df, CLASSES)
     assert report.rows == len(df)
+
+
+def test_test_split_fallback_swaps_to_larger_burst_for_two_burst_class():
+    # After val takes 2 frames (cam_v), wolf has only 2 bursts left: sizes 1 and 11.
+    rows = [
+        (_row("w_val_0.jpg", "wolf", "wolf_bv"), "cam_v"),
+        (_row("w_val_1.jpg", "wolf", "wolf_bv"), "cam_v"),
+        (_row("w_small_0.jpg", "wolf", "wolf_bs"), "cam_t1"),
+    ] + [(_row(f"w_big_{i}.jpg", "wolf", "wolf_bb"), "cam_t2") for i in range(11)]
+    for c in range(5):
+        for i in range(10):
+            rows.append((_row(f"deer_{c}_{i}.jpg", "deer", f"deer_b{c}"), f"cam_d{c}"))
+
+    stage1 = pd.DataFrame([r for r, _ in rows])
+    cam_map = {r["image_name"]: cam for r, cam in rows}
+    names = stage1["image_name"]
+    df = join_inputs(
+        pd.DataFrame({"image_name": names, "actual_tar": "x.tar"}),
+        stage1,
+        pd.DataFrame({"image_name": names, "tar_member_path": "x/" + names}),
+    )
+    df["camera_cluster_id"] = df["image_name"].map(cam_map)
+
+    for seed in range(5):
+        out = finalize(df, seed=seed)
+        wolf_test = out[(out["class"] == "wolf") & (out["split"] == "test")]
+        wolf_train = out[(out["class"] == "wolf") & (out["split"] == "train")]
+        assert len(wolf_test) >= 2 and len(wolf_train) >= 1

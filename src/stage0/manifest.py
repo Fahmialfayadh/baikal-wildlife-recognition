@@ -212,6 +212,10 @@ def split_groups(
                     break
                 got += int(row["n"])
                 picked.add(str(burst))
+        if got < 2 and len(group) >= 2:
+            eligible_single = group[group["n"] >= 2].sort_values("n", kind="stable")
+            if not eligible_single.empty:
+                picked = {str(eligible_single.index[0])}
         test_bursts.update(picked)
 
     split[df["burst_group_id"].isin(test_bursts)] = "test"

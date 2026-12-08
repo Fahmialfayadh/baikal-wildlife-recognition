@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="540" viewBox="0 0 1420 540">
+  <defs>
+    <style>
+      .f { font-family: 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #111111; }
+      .sub-t { font-size: 11px; font-weight: 400; fill: #444444; }
+      .leg { font-size: 11px; font-weight: 400; fill: #333333; }
+      .hd { font-size: 12px; font-weight: 700; fill: #111111; }
+      .sub { font-size: 10.5px; font-weight: 400; fill: #444444; }
+      .edge { font-size: 11px; font-weight: 700; fill: #111111; }
+      .edge-m { font-size: 10px; font-weight: 500; fill: #444444; }
+      .foot { font-size: 11px; font-weight: 400; fill: #333333; }
+      .foot-b { font-size: 11px; font-weight: 700; fill: #111111; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 1.3; }
+      .box-end { fill: #FFFFFF; stroke: #111111; stroke-width: 2; }
+      .box-dash { fill: #F5F5F5; stroke: #222222; stroke-width: 1.2; stroke-dasharray: 5,3; }
+      .diamond { fill: #FFFFFF; stroke: #111111; stroke-width: 1.3; }
+      .arr { fill: none; stroke: #111111; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+      .arr-dash { fill: none; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 4,3; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="ah-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#333333"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1420" height="540" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="f title">Detail Mekanisme Pruning Stage 0 (Khusus train · GDP-CT R_prune = 40%)</text>
+  <text x="28" y="53" class="f sub-t">val (3.678) &amp; test (5.580) tidak melewati alur ini — dipertahankan 100% utuh (0 drop)</text>
+
+  <!-- Minimal Legend -->
+  <g transform="translate(1030, 24)">
+    <rect x="0" y="2" width="18" height="12" rx="3" class="box"/>
+    <text x="25" y="12" class="f leg">Proses</text>
+
+    <rect x="82" y="2" width="18" height="12" rx="3" class="box-dash"/>
+    <text x="107" y="12" class="f leg">Drop / dipangkas</text>
+
+    <polygon points="234,8 243,1 252,8 243,15" class="diamond"/>
+    <text x="259" y="12" class="f leg">Keputusan</text>
+  </g>
+  <line x1="28" y1="66" x2="1392" y2="66" stroke="#E5E5E5" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- INPUT: train Awal                                                      -->
+  <!-- ====================================================================== -->
+  <rect x="28" y="200" width="136" height="58" rx="7" class="box"/>
+  <text x="96" y="225" text-anchor="middle" class="f hd">train Awal</text>
+  <text x="96" y="242" text-anchor="middle" class="f sub">26.665 citra</text>
+
+  <!-- Flow Input -> Filter 1 -->
+  <line x1="164" y1="229" x2="218" y2="229" class="arr" marker-end="url(#ah)"/>
+
+  <!-- ====================================================================== -->
+  <!-- FILTER 1: Low-Conf Rescue                                              -->
+  <!-- ====================================================================== -->
+  <rect x="222" y="196" width="176" height="66" rx="7" class="box"/>
+  <text x="310" y="218" text-anchor="middle" class="f hd">Filter 1 · Rescue MDV6</text>
+  <text x="310" y="235" text-anchor="middle" class="f sub">satwa != no_animals</text>
+  <text x="310" y="250" text-anchor="middle" class="f sub">0,15 ≤ conf &lt; 0,30</text>
+
+  <!-- Drop Filter 1 -->
+  <line x1="310" y1="262" x2="310" y2="334" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="320" y="302" class="f edge">−110</text>
+  <rect x="202" y="338" width="216" height="64" rx="7" class="box-dash"/>
+  <text x="310" y="358" text-anchor="middle" class="f hd">Drop FP vegetasi/tepi</text>
+  <text x="310" y="374" text-anchor="middle" class="f sub">deer −49 · hare −32 · bdg −13</text>
+  <text x="310" y="390" text-anchor="middle" class="f sub">wolf −11 · boar −4 · bear −1</text>
+
+  <!-- Flow Filter 1 -> Step 1 -->
+  <line x1="398" y1="229" x2="474" y2="229" class="arr" marker-end="url(#ah)"/>
+  <text x="436" y="219" text-anchor="middle" class="f edge">26.555</text>
+  <text x="436" y="243" text-anchor="middle" class="f edge-m">train layak</text>
+
+  <!-- ====================================================================== -->
+  <!-- STEP 1: Class-Level Water-Filling (tau_C)                              -->
+  <!-- ====================================================================== -->
+  <rect x="478" y="196" width="176" height="66" rx="7" class="box"/>
+  <text x="566" y="218" text-anchor="middle" class="f hd">Step 1 · Kuota Kelas</text>
+  <text x="566" y="235" text-anchor="middle" class="f sub">target = 60% × 26.555</text>
+  <text x="566" y="250" text-anchor="middle" class="f sub">→ 15.933 (τ_C = 3.875)</text>
+
+  <!-- Flow Step 1 -> Decision -->
+  <line x1="654" y1="229" x2="700" y2="229" class="arr" marker-end="url(#ah)"/>
+
+  <!-- Decision: n_c <= tau_C? -->
+  <polygon points="704,229 762,188 820,229 762,270" class="diamond"/>
+  <text x="762" y="225" text-anchor="middle" class="f hd">n_c ≤</text>
+  <text x="762" y="241" text-anchor="middle" class="f hd">3.875?</text>
+
+  <!-- ====================================================================== -->
+  <!-- UPPER BRANCH: 5 Kelas Ekor (100% Utuh, 0 drop)                         -->
+  <!-- ====================================================================== -->
+  <path d="M 762 188 L 762 122 L 876 122" class="arr" marker-end="url(#ah)"/>
+  <text x="819" y="113" text-anchor="middle" class="f edge">Ya · 4.307</text>
+  <text x="819" y="136" text-anchor="middle" class="f edge-m">5 kelas ekor</text>
+
+  <rect x="880" y="92" width="214" height="60" rx="7" class="box"/>
+  <text x="987" y="114" text-anchor="middle" class="f hd">100% Utuh (0 drop GDP-CT)</text>
+  <text x="987" y="131" text-anchor="middle" class="f sub">wolf 127 · lynx 290 · badger 616</text>
+  <text x="987" y="145" text-anchor="middle" class="f sub">hare 1.592 · boar 1.682</text>
+
+  <!-- Flow Tail -> Final -->
+  <path d="M 1094 122 L 1352 122 L 1352 196" class="arr" marker-end="url(#ah)"/>
+  <text x="1223" y="113" text-anchor="middle" class="f edge">4.307 (utuh)</text>
+
+  <!-- ====================================================================== -->
+  <!-- LOWER BRANCH: 3 Kelas Mayoritas (bear, deer, no_animals)               -->
+  <!-- ====================================================================== -->
+  <!-- Middle: bear & deer -->
+  <path d="M 820 229 L 876 229" class="arr" marker-end="url(#ah)"/>
+  <text x="848" y="219" text-anchor="middle" class="f edge-m">bear, deer</text>
+  <text x="848" y="242" text-anchor="middle" class="f edge">12.134</text>
+
+  <rect x="880" y="196" width="166" height="66" rx="7" class="box"/>
+  <text x="963" y="218" text-anchor="middle" class="f hd">Step 2 · Kuota Burst</text>
+  <text x="963" y="235" text-anchor="middle" class="f sub">water-fill per burst (τ_P)</text>
+  <text x="963" y="250" text-anchor="middle" class="f sub">bear 3.875 · deer 3.875</text>
+
+  <!-- Bottom: no_animals 60/40 -->
+  <path d="M 762 270 L 762 344 L 876 344" class="arr" marker-end="url(#ah)"/>
+  <text x="819" y="335" text-anchor="middle" class="f edge-m">no_animals</text>
+  <text x="819" y="357" text-anchor="middle" class="f edge">10.114</text>
+
+  <rect x="880" y="310" width="166" height="68" rx="7" class="box"/>
+  <text x="963" y="331" text-anchor="middle" class="f hd">Step 2 · Bagi Rute 60/40</text>
+  <text x="963" y="347" text-anchor="middle" class="f sub">Path A 60% (~2.326)</text>
+  <text x="963" y="362" text-anchor="middle" class="f sub">Path B 40% (~1.550) → τ_P</text>
+
+  <!-- Merge both Step 2 branches -> Step 3 -->
+  <path d="M 1046 229 L 1080 229" class="arr" marker-end="url(#ah)"/>
+  <path d="M 1046 344 L 1064 344 L 1064 246 L 1080 246" class="arr" marker-end="url(#ah)"/>
+
+  <!-- ====================================================================== -->
+  <!-- STEP 3: Instance Selection (_spread_top)                               -->
+  <!-- ====================================================================== -->
+  <rect x="1084" y="196" width="166" height="72" rx="7" class="box"/>
+  <text x="1167" y="218" text-anchor="middle" class="f hd">Step 3 · _spread_top</text>
+  <text x="1167" y="235" text-anchor="middle" class="f sub">urut seq_idx → potong k blok</text>
+  <text x="1167" y="250" text-anchor="middle" class="f sub">ambil max_animal_conf / blok</text>
+
+  <!-- Drop GDP-CT -->
+  <line x1="1167" y1="268" x2="1167" y2="334" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1177" y="302" class="f edge">−10.622</text>
+  <rect x="1062" y="338" width="210" height="64" rx="7" class="box-dash"/>
+  <text x="1167" y="358" text-anchor="middle" class="f hd">Drop redundansi mega-burst</text>
+  <text x="1167" y="374" text-anchor="middle" class="f sub">bear −1.359 · deer −3.025</text>
+  <text x="1167" y="390" text-anchor="middle" class="f sub">no_animals −6.238</text>
+
+  <!-- Flow Step 3 -> Final -->
+  <line x1="1250" y1="232" x2="1302" y2="232" class="arr" marker-end="url(#ah)"/>
+  <text x="1276" y="222" text-anchor="middle" class="f edge">11.626</text>
+
+  <!-- ====================================================================== -->
+  <!-- OUTPUT: train Final                                                    -->
+  <!-- ====================================================================== -->
+  <rect x="1306" y="200" width="92" height="64" rx="7" class="box-end"/>
+  <text x="1352" y="224" text-anchor="middle" class="f hd">train Final</text>
+  <text x="1352" y="241" text-anchor="middle" class="f edge">15.933</text>
+  <text x="1352" y="255" text-anchor="middle" class="f sub">30,5× ratio</text>
+
+  <!-- Footer summary -->
+  <line x1="28" y1="446" x2="1392" y2="446" stroke="#E5E5E5" stroke-width="1"/>
+  <text x="28" y="470" class="f"><tspan class="foot-b">Ringkasan angka:</tspan><tspan dx="6" class="foot">train Awal 26.665 − 110 (Filter Rescue) = 26.555 layak − 10.622 (GDP-CT 40%) = 15.933 train Final (4.307 ekor utuh + 11.626 mayoritas).</tspan></text>
+  <text x="28" y="492" class="f"><tspan class="foot-b">Catatan burst kecil:</tspan><tspan dx="6" class="foot">pada Step 2, burst berukuran kecil tetap dipertahankan 100%; pengurangan terkonsentrasi pada mega-burst sehingga 100% kejadian burst tetap terwakili.</tspan></text>
+  <text x="28" y="514" class="f"><tspan class="foot-b">Catatan _spread_top:</tspan><tspan dx="6" class="foot">memakai urutan indeks baris asli dataset.json (seq_idx), bukan timestamp jam/detik.</tspan></text>
+</svg>
