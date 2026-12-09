@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1908 500" width="1908" height="500">
+  <defs>
+    <style>
+      .t-h1   { font: 700 18px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-sub  { font: 400 11.5px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #475569; }
+      .t-box  { font: 700 12.5px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-mut  { font: 400 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #475569; }
+      .t-lbl  { font: 700 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-leg  { font: 500 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #334155; }
+      .box      { fill: #ffffff; stroke: #0f172a; stroke-width: 1.5; rx: 6; ry: 6; }
+      .box-dash { fill: #f1f5f9; stroke: #475569; stroke-width: 1.4; stroke-dasharray: 5 3; rx: 6; ry: 6; }
+      .box-end  { fill: #ffffff; stroke: #0f172a; stroke-width: 2.2; rx: 6; ry: 6; }
+      .diamond  { fill: #ffffff; stroke: #0f172a; stroke-width: 1.5; stroke-linejoin: round; }
+      .arr      { fill: none; stroke: #0f172a; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+      .arr-dash { fill: none; stroke: #475569; stroke-width: 1.4; stroke-dasharray: 5 3; stroke-linejoin: round; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="6" orient="auto">
+      <path d="M0,0.8 L9,4 L0,7.2 Z" fill="#0f172a"/>
+    </marker>
+    <marker id="ah-d" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="6" orient="auto">
+      <path d="M0,0.8 L9,4 L0,7.2 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1908" height="500" fill="#ffffff"/>
+
+  <!-- HEADER -->
+  <text x="36" y="38" class="t-h1">Detail Mekanisme Pruning Stage 0</text>
+  <text x="36" y="58" class="t-sub">Khusus train (26.665 → 15.933) · val (3.678) &amp; test (5.580) 100% utuh</text>
+
+  <!-- LEGEND -->
+  <g transform="translate(1480, 26)">
+    <rect x="0" y="2" width="20" height="13" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+    <text x="27" y="13" class="t-leg">Proses</text>
+    <rect x="92" y="2" width="20" height="13" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 2"/>
+    <text x="119" y="13" class="t-leg">Drop / dipangkas</text>
+    <polygon points="244,0 255,8.5 244,17 233,8.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+    <text x="262" y="13" class="t-leg">Keputusan</text>
+  </g>
+  <line x1="36" y1="74" x2="1872" y2="74" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- 1. train Awal -->
+  <rect x="36" y="268" width="124" height="64" class="box"/>
+  <text x="98" y="295" text-anchor="middle" class="t-box">train Awal</text>
+  <text x="98" y="314" text-anchor="middle" class="t-mut">26.665 citra</text>
+
+  <line x1="160" y1="300" x2="196" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 2. Filter 1 · Rescue MDV6 -->
+  <rect x="196" y="263" width="178" height="74" class="box"/>
+  <text x="285" y="286" text-anchor="middle" class="t-box">Filter 1 · Rescue MDV6</text>
+  <text x="285" y="305" text-anchor="middle" class="t-mut">satwa != no_animals</text>
+  <text x="285" y="321" text-anchor="middle" class="t-mut">0,15 ≤ conf &lt; 0,30</text>
+
+  <!-- Drop FP vegetasi/tepi -->
+  <line x1="285" y1="337" x2="285" y2="396" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="296" y="371" class="t-lbl">−110</text>
+  <rect x="196" y="396" width="178" height="66" class="box-dash"/>
+  <text x="285" y="424" text-anchor="middle" class="t-box">Drop FP vegetasi/tepi</text>
+  <text x="285" y="443" text-anchor="middle" class="t-mut">deer −49 · hare −32 · lain −29</text>
+
+  <!-- -> Step 1 -->
+  <line x1="374" y1="300" x2="438" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="406" y="290" text-anchor="middle" class="t-lbl">26.555</text>
+  <text x="406" y="315" text-anchor="middle" class="t-mut">train layak</text>
+
+  <!-- 3. Step 1 · Class Water-Fill -->
+  <rect x="438" y="263" width="186" height="74" class="box"/>
+  <text x="531" y="292" text-anchor="middle" class="t-box">Step 1 · Class Water-Fill</text>
+  <text x="531" y="313" text-anchor="middle" class="t-mut">R_prune = 40% → τ_C = 3.875</text>
+
+  <line x1="624" y1="300" x2="658" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 4. Diamond 1: n_c <= 3.875? -->
+  <polygon points="718,256 778,300 718,344 658,300" class="diamond"/>
+  <text x="718" y="296" text-anchor="middle" class="t-box">n_c ≤</text>
+  <text x="718" y="313" text-anchor="middle" class="t-box">3.875?</text>
+
+  <!-- Ya -> 100% Utuh -->
+  <path d="M718,256 L718,125 L830,125" class="arr" marker-end="url(#ah)"/>
+  <text x="774" y="115" text-anchor="middle" class="t-lbl">Ya · 4.307</text>
+  <text x="774" y="141" text-anchor="middle" class="t-mut">5 kelas ekor</text>
+
+  <rect x="830" y="94" width="230" height="62" class="box"/>
+  <text x="945" y="116" text-anchor="middle" class="t-box">100% Utuh</text>
+  <text x="945" y="133" text-anchor="middle" class="t-mut">wolf 127 · lynx 290 · badger 616</text>
+  <text x="945" y="147" text-anchor="middle" class="t-mut">hare 1.592 · boar 1.682</text>
+
+  <!-- 100% Utuh -> train Final -->
+  <path d="M1060,125 L1828,125 L1828,263" class="arr" marker-end="url(#ah)"/>
+  <text x="1444" y="115" text-anchor="middle" class="t-lbl">4.307 (utuh)</text>
+
+  <!-- Tidak -> no_animals? -->
+  <line x1="778" y1="300" x2="836" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="807" y="290" text-anchor="middle" class="t-lbl">Tidak</text>
+  <text x="807" y="315" text-anchor="middle" class="t-mut">22.248</text>
+
+  <!-- 5. Diamond 2: no_animals? -->
+  <polygon points="892,256 948,300 892,344 836,300" class="diamond"/>
+  <text x="892" y="304" text-anchor="middle" class="t-box">no_animals?</text>
+
+  <!-- Tidak -> Step 2 -->
+  <line x1="948" y1="300" x2="1120" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="1034" y="290" text-anchor="middle" class="t-lbl">Tidak · 12.134</text>
+  <text x="1034" y="315" text-anchor="middle" class="t-mut">bear, deer</text>
+
+  <!-- Ya -> Bagi Kuota 60/40 -> Step 2 -->
+  <path d="M892,344 L892,427 L954,427" class="arr" marker-end="url(#ah)"/>
+  <text x="903" y="384" class="t-lbl">Ya · 10.114</text>
+
+  <rect x="954" y="396" width="156" height="62" class="box"/>
+  <text x="1032" y="422" text-anchor="middle" class="t-box">Bagi Kuota 60/40</text>
+  <text x="1032" y="440" text-anchor="middle" class="t-mut">Path A 60% · Path B 40%</text>
+
+  <path d="M1110,427 L1202,427 L1202,337" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 6. Step 2 · Burst Water-Fill -->
+  <rect x="1120" y="263" width="164" height="74" class="box"/>
+  <text x="1202" y="292" text-anchor="middle" class="t-box">Step 2 · Burst Water-Fill</text>
+  <text x="1202" y="313" text-anchor="middle" class="t-mut">cari τ_P per grup</text>
+
+  <line x1="1284" y1="300" x2="1318" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 7. Diamond 3: n_burst <= tau_P? -->
+  <polygon points="1378,256 1438,300 1378,344 1318,300" class="diamond"/>
+  <text x="1378" y="296" text-anchor="middle" class="t-box">n_burst</text>
+  <text x="1378" y="313" text-anchor="middle" class="t-box">≤ τ_P?</text>
+
+  <!-- Ya -> Keep 100% Burst -> train Final -->
+  <path d="M1378,256 L1378,203 L1492,203" class="arr" marker-end="url(#ah)"/>
+  <text x="1435" y="193" text-anchor="middle" class="t-lbl">Ya · burst kecil</text>
+
+  <rect x="1492" y="174" width="180" height="58" class="box"/>
+  <text x="1582" y="200" text-anchor="middle" class="t-box">Keep 100% Burst</text>
+  <text x="1582" y="218" text-anchor="middle" class="t-mut">tanpa pemangkasan</text>
+
+  <path d="M1672,203 L1796,203 L1796,263" class="arr" marker-end="url(#ah)"/>
+
+  <!-- Tidak -> Step 3 · _spread_top -->
+  <line x1="1438" y1="300" x2="1512" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="1475" y="290" text-anchor="middle" class="t-lbl">Tidak</text>
+  <text x="1475" y="315" text-anchor="middle" class="t-mut">mega-burst</text>
+
+  <!-- 8. Step 3 · _spread_top -->
+  <rect x="1512" y="263" width="176" height="74" class="box"/>
+  <text x="1600" y="291" text-anchor="middle" class="t-box">Step 3 · _spread_top</text>
+  <text x="1600" y="310" text-anchor="middle" class="t-mut">k = τ_P blok seq_idx</text>
+  <text x="1600" y="325" text-anchor="middle" class="t-mut">→ max conf / blok</text>
+
+  <!-- Drop Sisa Mega-Burst -->
+  <line x1="1600" y1="337" x2="1600" y2="396" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1612" y="371" class="t-lbl">−10.622</text>
+  <rect x="1477" y="396" width="246" height="68" class="box-dash"/>
+  <text x="1600" y="423" text-anchor="middle" class="t-box">Drop Sisa Mega-Burst</text>
+  <text x="1600" y="443" text-anchor="middle" class="t-mut">bear −1.359 · deer −3.025 · no_anim −6.238</text>
+
+  <!-- Step 3 -> train Final -->
+  <line x1="1688" y1="300" x2="1756" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="1722" y="290" text-anchor="middle" class="t-lbl">11.626</text>
+
+  <!-- 9. train Final -->
+  <rect x="1756" y="263" width="116" height="74" class="box-end"/>
+  <text x="1814" y="288" text-anchor="middle" class="t-box">train Final</text>
+  <text x="1814" y="307" text-anchor="middle" class="t-lbl">15.933</text>
+  <text x="1814" y="324" text-anchor="middle" class="t-mut">30,5× ratio</text>
+</svg>

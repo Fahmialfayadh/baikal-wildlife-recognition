@@ -67,11 +67,16 @@ def background_hash(thumbs: list[np.ndarray]) -> np.ndarray:
     return (coeffs > np.median(coeffs)).ravel()
 
 
-def cluster_hashes(hashes: np.ndarray, threshold: float) -> np.ndarray:
-    """Average-linkage clusters on normalized Hamming distance, labels from 0."""
+def cluster_hashes(
+    hashes: np.ndarray,
+    threshold: float,
+    *,
+    method: str = "average",
+) -> np.ndarray:
+    """Hierarchical clusters on normalized Hamming distance, labels from 0."""
     if len(hashes) == 1:
         return np.zeros(1, dtype=int)
-    tree = linkage(pdist(hashes, metric="hamming"), method="average")
+    tree = linkage(pdist(hashes, metric="hamming"), method=method)
     return fcluster(tree, t=threshold, criterion="distance") - 1
 
 
@@ -141,6 +146,7 @@ def assign_camera_clusters(
     *,
     per_group: int = 3,
     threshold: float = 0.25,
+    method: str = "average",
 ) -> pd.Series:
     """Return ``camera_cluster_id`` per row of ``df`` (format ``<W>x<H>_cNNNN``)."""
     reps = representatives(df, per_group)
@@ -159,7 +165,7 @@ def assign_camera_clusters(
                 burst_cluster[b] = f"{prefix}_unk_{b}"
         if hashed:
             hashes = np.stack([background_hash(burst_thumbs[b]) for b in hashed])
-            labels = cluster_hashes(hashes, threshold)
+            labels = cluster_hashes(hashes, threshold, method=method)
             burst_cluster.update({b: f"{prefix}_c{label:04d}" for b, label in zip(hashed, labels)})
 
     return df["burst_group_id"].map(burst_cluster)

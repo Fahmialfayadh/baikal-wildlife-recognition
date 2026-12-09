@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="510" viewBox="0 0 1540 510">
+  <defs>
+    <style>
+      .f { font-family: 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #111111; }
+      .sub-t { font-size: 11px; font-weight: 400; fill: #444444; }
+      .leg { font-size: 11px; font-weight: 400; fill: #333333; }
+      .hd { font-size: 12px; font-weight: 700; fill: #111111; }
+      .sub { font-size: 10.5px; font-weight: 400; fill: #444444; }
+      .edge { font-size: 11px; font-weight: 700; fill: #111111; }
+      .edge-m { font-size: 10px; font-weight: 500; fill: #444444; }
+      .foot { font-size: 11px; font-weight: 400; fill: #333333; }
+      .foot-b { font-size: 11px; font-weight: 700; fill: #111111; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 1.3; }
+      .box-end { fill: #FFFFFF; stroke: #111111; stroke-width: 2; }
+      .box-dash { fill: #F5F5F5; stroke: #222222; stroke-width: 1.2; stroke-dasharray: 5,3; }
+      .diamond { fill: #FFFFFF; stroke: #111111; stroke-width: 1.3; }
+      .arr { fill: none; stroke: #111111; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+      .arr-dash { fill: none; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 4,3; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="ah-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#333333"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1540" height="510" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="f title">Alur Preprocessing &amp; Fitur</text>
+  <text x="28" y="53" class="f sub-t">25.191 citra → WebDataset 384×384 + 12 fitur → Stage 2</text>
+
+  <!-- Minimal Legend -->
+  <g transform="translate(1150, 24)">
+    <rect x="0" y="2" width="18" height="12" rx="3" class="box"/>
+    <text x="25" y="12" class="f leg">Proses / Output</text>
+
+    <rect x="128" y="2" width="18" height="12" rx="3" class="box-dash"/>
+    <text x="153" y="12" class="f leg">Khusus train</text>
+
+    <polygon points="248,8 257,1 266,8 257,15" class="diamond"/>
+    <text x="273" y="12" class="f leg">Cabang</text>
+  </g>
+  <line x1="28" y1="66" x2="1512" y2="66" stroke="#E5E5E5" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- COL 1: INPUT                                                           -->
+  <!-- ====================================================================== -->
+  <rect x="28" y="210" width="154" height="64" rx="7" class="box"/>
+  <text x="105" y="232" text-anchor="middle" class="f hd">Input Stage 0</text>
+  <text x="105" y="248" text-anchor="middle" class="f edge">25.191 citra</text>
+  <text x="105" y="263" text-anchor="middle" class="f sub">decode RGB dari .tar</text>
+
+  <!-- Split to Geometry (up) and Features (down) -->
+  <path d="M 182 242 L 214 242 L 214 146 L 236 146" class="arr" marker-end="url(#ah)"/>
+  <path d="M 182 242 L 214 242 L 214 390 L 236 390" class="arr" marker-end="url(#ah)"/>
+
+  <!-- ====================================================================== -->
+  <!-- UPPER TRACK: SPATIAL ROUTING (Path A vs Path B -> 384x384)             -->
+  <!-- ====================================================================== -->
+  <polygon points="240,146 296,108 352,146 296,184" class="diamond"/>
+  <text x="296" y="142" text-anchor="middle" class="f hd">Route</text>
+  <text x="296" y="157" text-anchor="middle" class="f hd">Stage 1?</text>
+
+  <!-- Path A -->
+  <path d="M 352 146 L 378 146 L 378 112 L 420 112" class="arr" marker-end="url(#ah)"/>
+  <text x="398" y="104" text-anchor="middle" class="f edge-m">Path A</text>
+
+  <rect x="424" y="84" width="212" height="58" rx="7" class="box"/>
+  <text x="530" y="104" text-anchor="middle" class="f hd">Crop ROI Dominan (+18%)</text>
+  <text x="530" y="120" text-anchor="middle" class="f sub">1 bbox (area×conf) → letterbox 384×384</text>
+  <text x="530" y="134" text-anchor="middle" class="f sub">det_conf_effective = det_conf_raw</text>
+
+  <!-- Path B -->
+  <path d="M 352 146 L 378 146 L 378 186 L 420 186" class="arr" marker-end="url(#ah)"/>
+  <text x="398" y="201" text-anchor="middle" class="f edge-m">Path B</text>
+
+  <rect x="424" y="156" width="212" height="58" rx="7" class="box"/>
+  <text x="530" y="176" text-anchor="middle" class="f hd">Full-Frame (−10% Bawah)</text>
+  <text x="530" y="192" text-anchor="middle" class="f sub">buang banner → letterbox 384×384</text>
+  <text x="530" y="206" text-anchor="middle" class="f sub">det_conf_effective = 0,0</text>
+
+  <!-- Merge Path A + Path B -> Shards -->
+  <path d="M 636 112 L 672 112 L 672 148 L 696 148" class="arr" marker-end="url(#ah)"/>
+  <path d="M 636 186 L 672 186 L 672 162 L 696 162" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="700" y="120" width="204" height="68" rx="7" class="box"/>
+  <text x="802" y="142" text-anchor="middle" class="f hd">WebDataset Shards (.tar)</text>
+  <text x="802" y="158" text-anchor="middle" class="f sub">.jpg (384×384, q92) + .json</text>
+  <text x="802" y="174" text-anchor="middle" class="f sub">train/ · val/ · test/</text>
+
+  <!-- ====================================================================== -->
+  <!-- LOWER TRACK: FEATURE EXTRACTION (from original RGB before JPEG)        -->
+  <!-- ====================================================================== -->
+  <rect x="240" y="294" width="396" height="196" rx="7" class="box"/>
+  <text x="256" y="316" class="f hd">Ekstraksi Fitur Citra Asli (compute_quality_features)</text>
+  <text x="256" y="332" class="f sub">Dihitung sebelum encode JPEG → disimpan di index.parquet + .json sidecar</text>
+  <line x1="256" y1="342" x2="620" y2="342" stroke="#E5E5E5" stroke-width="1"/>
+
+  <text x="256" y="362" class="f hd">1. Sensor &amp; Pencahayaan:</text>
+  <text x="268" y="378" class="f sub">• is_ir_grayscale (Δ kanal RGB &lt; 5,0)   • mean_luminance (0–255)</text>
+
+  <text x="256" y="402" class="f hd">2. Kualitas Visual (short_side = 256):</text>
+  <text x="268" y="418" class="f sub">• laplacian_sharpness (ketajaman)      • local_contrast (std ROI)</text>
+
+  <text x="256" y="442" class="f hd">3. Geometri &amp; Deteksi (Stage 1):</text>
+  <text x="268" y="458" class="f sub">• is_path_a · num_detections · det_conf_raw · det_conf_effective</text>
+  <text x="268" y="474" class="f sub">• bbox_area_ratio · bbox_aspect_ratio · bbox_edge_margin · feature_valid</text>
+
+  <!-- Features -> index.parquet -->
+  <line x1="636" y1="392" x2="696" y2="392" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="700" y="358" width="204" height="68" rx="7" class="box"/>
+  <text x="802" y="380" text-anchor="middle" class="f hd">index.parquet</text>
+  <text x="802" y="396" text-anchor="middle" class="f sub">25.191 baris · 12 fitur + meta</text>
+  <text x="802" y="412" text-anchor="middle" class="f sub">burst_group_id · camera_cluster_id</text>
+
+  <!-- ====================================================================== -->
+  <!-- RIGHT SIDE: DOWNSTREAM CONSUMERS (Stage 2 DL, Stage 2 XGB, Stage 3)    -->
+  <!-- ====================================================================== -->
+  <!-- Shards -> Augmentation Decision (train only) -->
+  <line x1="904" y1="154" x2="966" y2="154" class="arr" marker-end="url(#ah)"/>
+
+  <!-- index.parquet -> is_ir_grayscale feeds Augmentation Decision -->
+  <path d="M 802 358 L 802 272 L 1018 272 L 1018 196" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="910" y="264" text-anchor="middle" class="f edge-m">is_ir_grayscale + route (train)</text>
+
+  <!-- Decision: is_ir_grayscale? inside Stage 2 Augmentation -->
+  <polygon points="970,154 1018,116 1066,154 1018,192" class="diamond"/>
+  <text x="1018" y="150" text-anchor="middle" class="f hd">is_ir?</text>
+  <text x="1018" y="165" text-anchor="middle" class="f sub">(train)</text>
+
+  <!-- RGB Aug -->
+  <path d="M 1066 154 L 1094 154 L 1094 114 L 1126 114" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1108" y="106" text-anchor="middle" class="f edge-m">RGB</text>
+
+  <rect x="1130" y="84" width="212" height="60" rx="7" class="box-dash"/>
+  <text x="1236" y="104" text-anchor="middle" class="f hd">Augmentasi RGB (train)</text>
+  <text x="1236" y="120" text-anchor="middle" class="f sub">ISONoise + Brightness (±0,15)</text>
+  <text x="1236" y="135" text-anchor="middle" class="f sub">+ ToGray(0,25) + Flip/Blur/Drop(114)</text>
+
+  <!-- IR Aug -->
+  <path d="M 1066 154 L 1094 154 L 1094 192 L 1126 192" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1108" y="207" text-anchor="middle" class="f edge-m">IR</text>
+
+  <rect x="1130" y="162" width="212" height="60" rx="7" class="box-dash"/>
+  <text x="1236" y="182" text-anchor="middle" class="f hd">Augmentasi IR (train)</text>
+  <text x="1236" y="198" text-anchor="middle" class="f sub">GaussNoise + Bright (−0,05..0,15)</text>
+  <text x="1236" y="213" text-anchor="middle" class="f sub">+ Flip/Blur/Drop(114) · no color clip</text>
+
+  <!-- Eval note bypass -->
+  <path d="M 850 120 L 850 86 L 1368 86 L 1368 134" class="arr" marker-end="url(#ah)"/>
+  <text x="1110" y="79" text-anchor="middle" class="f edge-m">val / test: Normalize + ToTensor saja (0 aug acak)</text>
+
+  <!-- Aug -> Stage 2 DL -->
+  <path d="M 1342 114 L 1368 114 L 1368 144 L 1390 144" class="arr" marker-end="url(#ah)"/>
+  <path d="M 1342 192 L 1368 192 L 1368 162 L 1390 162" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="1394" y="120" width="120" height="68" rx="7" class="box-end"/>
+  <text x="1454" y="143" text-anchor="middle" class="f hd">Stage 2 DL</text>
+  <text x="1454" y="159" text-anchor="middle" class="f sub">ConvNeXt / DINOv2</text>
+  <text x="1454" y="174" text-anchor="middle" class="f sub">+ Logit Adj (8 cls)</text>
+
+  <!-- index.parquet + Shards -> Stage 2 Non-DL (XGBoost M1) -->
+  <path d="M 904 392 L 1126 392" class="arr" marker-end="url(#ah)"/>
+  <text x="1015" y="383" text-anchor="middle" class="f edge-m">9 fitur tabular + frozen embed</text>
+
+  <rect x="1130" y="357" width="240" height="70" rx="7" class="box-end"/>
+  <text x="1250" y="379" text-anchor="middle" class="f hd">Stage 2 Non-DL · XGBoost (M1)</text>
+  <text x="1250" y="395" text-anchor="middle" class="f sub">768-dim frozen + is_path_a, det_conf,</text>
+  <text x="1250" y="410" text-anchor="middle" class="f sub">bbox_geom, is_ir, lum, sharp, contrast</text>
+</svg>
