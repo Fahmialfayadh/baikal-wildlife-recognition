@@ -90,7 +90,22 @@ Acuan tunggal (*single source of truth*) alur data, parameter final Stage 0, dan
 
 ---
 
-## 4. Implikasi Evaluasi & Referensi
+## 4. Konfigurasi Augmentasi Stage 2 (`train`-only)
+
+Diimplementasikan di `src/stage2/augmentation.py` (`build_train_augmentation`, `albumentations>=2.0.8,<2.1`) untuk citra `384×384` RGB `uint8` sebelum `Normalize`/`ToTensor`. Split **`val` & `test` tidak memakai augmentasi acak** (hanya `Normalize + ToTensor`).
+
+| Transformasi | Probabilitas (`p`) | RGB Siang (`is_ir_grayscale=False`) | IR Malam (`is_ir_grayscale=True`) |
+| :--- | :--- | :--- | :--- |
+| `HorizontalFlip` | `0,50` | Aktif (`Path_A` & `Path_B`) | Aktif (`Path_A` & `Path_B`) |
+| `RandomBrightnessContrast` | `0,40` | `bright ±0,15 · contrast ±0,15` (`brightness_by_max=False`) | `bright −0,05..0,15 · contrast ±0,08` |
+| `OneOf(MotionBlur, Defocus)` | `0,20` (`Path_A`) · `0,10` (`Path_B`) | `MotionBlur(3)` / `Defocus(r=2..3)` | Sama |
+| Sensor Noise | `0,15` | `ISONoise(shift 0,005..0,02, int 0,05..0,15)` | `GaussNoise(std 0,04..0,07, per_channel=False)` |
+| `ToGray` | `0,25` | `num_output_channels=3` | No-op (sudah grayscale 3-ch) |
+| `CoarseDropout` | `0,20` (`Path_A`) · `0,10` (`Path_B`) | `1–2 hole (1–2,5%), fill=114` | Sama |
+
+---
+
+## 5. Implikasi Evaluasi & Referensi
 
 - **Integritas kelas ekor & penanganan *long-tail*:** 6 kelas satwa non-`deer` utuh 100% dari Zenodo pada populasi aktif dan 5 kelas ekor memiliki `drop_gdpct = 0`. Sisa ketimpangan `30,5x` pada `train` ditangani *Logit Adjustment Cross-Entropy* (Menon et al., 2021) di Stage 2.
 - **Perbandingan terhadap PACTraD (`M0`):** karena `deer` di-pre-prune sebelum split (`~26%` di `val`/`test` dibanding `73%` pada dataset penuh PACTraD), evaluasi difokuskan pada **Macro-F1**, **Balanced Accuracy**, dan **per-class Recall/F1**, bukan *Accuracy* atau *Weighted-F1* mentah.
