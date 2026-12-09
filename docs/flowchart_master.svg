@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="880" viewBox="0 0 1560 880">
+  <defs>
+    <style>
+      .f { font-family: 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #111111; }
+      .sub-t { font-size: 11px; font-weight: 400; fill: #444444; }
+      .band { font-size: 10.5px; font-weight: 700; fill: #555555; letter-spacing: 0.04em; }
+      .leg { font-size: 11px; font-weight: 400; fill: #333333; }
+      .hd { font-size: 11.5px; font-weight: 700; fill: #111111; }
+      .sub { font-size: 10px; font-weight: 400; fill: #444444; }
+      .edge { font-size: 10.5px; font-weight: 700; fill: #111111; }
+      .edge-m { font-size: 9.5px; font-weight: 500; fill: #444444; }
+      .box { fill: #FFFFFF; stroke: #111111; stroke-width: 1.25; }
+      .box-end { fill: #FFFFFF; stroke: #111111; stroke-width: 2; }
+      .box-dash { fill: #F5F5F5; stroke: #222222; stroke-width: 1.15; stroke-dasharray: 5,3; }
+      .diamond { fill: #FFFFFF; stroke: #111111; stroke-width: 1.25; }
+      .arr { fill: none; stroke: #111111; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+      .arr-dash { fill: none; stroke: #333333; stroke-width: 1.25; stroke-dasharray: 4,3; stroke-linecap: round; stroke-linejoin: round; }
+      .pill { fill: #FAFAFA; stroke: #CCCCCC; stroke-width: 1; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="ah-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#333333"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1560" height="880" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="f title">Master Flowchart: Akuisisi hingga Stage 2</text>
+  <text x="28" y="52" class="f sub-t">Baikal Wildlife Recognition · 116.973 mentah → 35.923 aktif → 25.191 keep=True → Stage 2 (8 kelas)</text>
+
+  <!-- Minimal Legend -->
+  <g transform="translate(1158, 22)">
+    <rect x="0" y="2" width="18" height="12" rx="3" class="box"/>
+    <text x="25" y="12" class="f leg">Proses</text>
+
+    <rect x="82" y="2" width="18" height="12" rx="3" class="box-dash"/>
+    <text x="107" y="12" class="f leg">Drop / khusus train</text>
+
+    <polygon points="236,8 245,1 254,8 245,15" class="diamond"/>
+    <text x="261" y="12" class="f leg">Keputusan</text>
+  </g>
+  <line x1="28" y1="64" x2="1532" y2="64" stroke="#E5E5E5" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 1: AKUISISI & STAGE 1 (y = 74 .. 278)                              -->
+  <!-- ====================================================================== -->
+  <text x="28" y="84" class="f band">1. AKUISISI &amp; STAGE 1 (HYBRID DETECTION)</text>
+
+  <!-- Dataset Mentah -->
+  <rect x="28" y="106" width="144" height="50" rx="6" class="box"/>
+  <text x="100" y="128" text-anchor="middle" class="f hd">Dataset Mentah</text>
+  <text x="100" y="143" text-anchor="middle" class="f sub">dataset.json (8 kelas)</text>
+
+  <line x1="172" y1="131" x2="236" y2="131" class="arr" marker-end="url(#ah)"/>
+  <text x="204" y="122" text-anchor="middle" class="f edge">116.973</text>
+
+  <!-- Recovery Selektif -->
+  <rect x="240" y="106" width="156" height="50" rx="6" class="box"/>
+  <text x="318" y="128" text-anchor="middle" class="f hd">Recovery Selektif</text>
+  <text x="318" y="143" text-anchor="middle" class="f sub">deer ≤ 12/burst</text>
+
+  <line x1="318" y1="156" x2="318" y2="196" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="326" y="180" class="f edge">−76.195</text>
+  <rect x="240" y="200" width="156" height="42" rx="6" class="box-dash"/>
+  <text x="318" y="218" text-anchor="middle" class="f hd">Drop duplikat deer</text>
+  <text x="318" y="232" text-anchor="middle" class="f sub">1.994 burst 100% utuh</text>
+
+  <line x1="396" y1="131" x2="460" y2="131" class="arr" marker-end="url(#ah)"/>
+  <text x="428" y="122" text-anchor="middle" class="f edge">40.778</text>
+
+  <!-- Stop 0-det -->
+  <rect x="464" y="106" width="156" height="50" rx="6" class="box"/>
+  <text x="542" y="128" text-anchor="middle" class="f hd">Stop Sisa 0-det</text>
+  <text x="542" y="143" text-anchor="middle" class="f sub">batas kuota GPU</text>
+
+  <line x1="542" y1="156" x2="542" y2="196" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="550" y="180" class="f edge">−4.855</text>
+  <rect x="464" y="200" width="156" height="42" rx="6" class="box-dash"/>
+  <text x="542" y="218" text-anchor="middle" class="f hd">Drop no_animals 0-det</text>
+  <text x="542" y="232" text-anchor="middle" class="f sub">keluar sebelum Stage 0</text>
+
+  <line x1="620" y1="131" x2="696" y2="131" class="arr" marker-end="url(#ah)"/>
+  <text x="658" y="122" text-anchor="middle" class="f edge">35.923</text>
+  <text x="658" y="144" text-anchor="middle" class="f edge-m">aktif</text>
+
+  <!-- Decision: Bbox bawaan? -->
+  <polygon points="700,131 756,96 812,131 756,166" class="diamond"/>
+  <text x="756" y="128" text-anchor="middle" class="f hd">Bbox</text>
+  <text x="756" y="142" text-anchor="middle" class="f hd">bawaan?</text>
+
+  <!-- Path A Bawaan -->
+  <path d="M 812 131 L 840 131 L 840 108 L 916 108" class="arr" marker-end="url(#ah)"/>
+  <text x="878" y="100" text-anchor="middle" class="f edge">22.310</text>
+  <text x="878" y="120" text-anchor="middle" class="f edge-m">Ya</text>
+
+  <rect x="920" y="86" width="154" height="44" rx="6" class="box"/>
+  <text x="997" y="105" text-anchor="middle" class="f hd">Path A (Bawaan)</text>
+  <text x="997" y="119" text-anchor="middle" class="f sub">dataset_json</text>
+
+  <!-- 0-det -> MDV6 -->
+  <path d="M 756 166 L 756 212 L 916 212" class="arr" marker-end="url(#ah)"/>
+  <text x="836" y="204" text-anchor="middle" class="f edge">13.613</text>
+  <text x="836" y="224" text-anchor="middle" class="f edge-m">Tidak (0-det)</text>
+
+  <rect x="920" y="188" width="154" height="48" rx="6" class="box"/>
+  <text x="997" y="209" text-anchor="middle" class="f hd">MDV6-yolov10-e</text>
+  <text x="997" y="224" text-anchor="middle" class="f sub">rescue @ τ = 0,15</text>
+
+  <!-- MDV6 outcomes -->
+  <path d="M 1074 202 L 1106 202 L 1106 184 L 1160 184" class="arr" marker-end="url(#ah)"/>
+  <text x="1132" y="177" text-anchor="middle" class="f edge-m">≥ 0,15</text>
+
+  <rect x="1164" y="162" width="144" height="42" rx="6" class="box"/>
+  <text x="1236" y="180" text-anchor="middle" class="f hd">Path A (Rescue)</text>
+  <text x="1236" y="194" text-anchor="middle" class="f sub">mdv6_yolov10_e</text>
+
+  <path d="M 1074 222 L 1106 222 L 1106 242 L 1160 242" class="arr" marker-end="url(#ah)"/>
+  <text x="1132" y="255" text-anchor="middle" class="f edge-m">&lt; 0,15</text>
+
+  <rect x="1164" y="220" width="144" height="42" rx="6" class="box"/>
+  <text x="1236" y="238" text-anchor="middle" class="f hd">Path B (0-det)</text>
+  <text x="1236" y="252" text-anchor="middle" class="f sub">full-frame</text>
+
+  <!-- Transit Row 1 -> Row 2 -->
+  <path d="M 1074 108 L 1360 108 L 1360 276 L 96 276 L 96 312" class="arr" marker-end="url(#ah)"/>
+  <line x1="1308" y1="184" x2="1360" y2="184" class="arr"/>
+  <line x1="1308" y1="242" x2="1360" y2="242" class="arr"/>
+
+  <rect x="614" y="265" width="232" height="22" rx="11" class="pill"/>
+  <text x="730" y="280" text-anchor="middle" class="f edge">35.923 citra · Stage 1 selesai (0 drop)</text>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 2: STAGE 0 SPLIT & PRUNING (y = 296 .. 512)                        -->
+  <!-- ====================================================================== -->
+  <text x="114" y="305" class="f band">2. STAGE 0 · CLUSTER, SPLIT 75/10/15 &amp; PRUNING (TRAIN-ONLY)</text>
+
+  <!-- Cluster & Split -->
+  <rect x="28" y="316" width="136" height="52" rx="6" class="box"/>
+  <text x="96" y="338" text-anchor="middle" class="f hd">Cluster &amp; Split</text>
+  <text x="96" y="353" text-anchor="middle" class="f sub">pHash complete 0,10</text>
+
+  <!-- Upper track: val + test 100% utuh -->
+  <path d="M 164 342 L 1396 342 L 1396 534 L 84 534 L 84 616" class="arr" marker-end="url(#ah)"/>
+  <text x="780" y="333" text-anchor="middle" class="f edge">val (3.678) + test (5.580) = 9.258 · 100% utuh (0 drop)</text>
+
+  <!-- Lower track: train (simplified: details in flowchart_pruning.svg) -->
+  <path d="M 96 368 L 96 422 L 260 422" class="arr" marker-end="url(#ah)"/>
+  <text x="178" y="413" text-anchor="middle" class="f edge">26.665</text>
+  <text x="178" y="435" text-anchor="middle" class="f edge-m">train</text>
+
+  <!-- Filter 1: Rescue low-conf -->
+  <rect x="264" y="396" width="184" height="52" rx="6" class="box-dash"/>
+  <text x="356" y="418" text-anchor="middle" class="f hd">Filter Rescue (train)</text>
+  <text x="356" y="433" text-anchor="middle" class="f sub">satwa mdv6 0,15–0,30</text>
+
+  <line x1="356" y1="448" x2="356" y2="478" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="364" y="467" class="f edge">−110</text>
+  <rect x="264" y="482" width="184" height="36" rx="6" class="box-dash"/>
+  <text x="356" y="504" text-anchor="middle" class="f sub">Drop FP vegetasi/tepi</text>
+
+  <line x1="448" y1="422" x2="554" y2="422" class="arr" marker-end="url(#ah)"/>
+  <text x="501" y="413" text-anchor="middle" class="f edge">26.555</text>
+  <text x="501" y="435" text-anchor="middle" class="f edge-m">train layak</text>
+
+  <!-- GDP-CT Pruning (single summary box) -->
+  <rect x="558" y="394" width="256" height="56" rx="6" class="box-dash"/>
+  <text x="686" y="415" text-anchor="middle" class="f hd">GDP-CT Pruning (R_prune = 40%)</text>
+  <text x="686" y="430" text-anchor="middle" class="f sub">τ_C = 3.875 · 5 ekor 100% utuh (4.307)</text>
+  <text x="686" y="443" text-anchor="middle" class="f sub">no_animals 60/40 · _spread_top</text>
+
+  <line x1="686" y1="450" x2="686" y2="478" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="694" y="468" class="f edge">−10.622</text>
+  <rect x="558" y="482" width="256" height="36" rx="6" class="box-dash"/>
+  <text x="686" y="504" text-anchor="middle" class="f sub">Drop mega-burst bear · deer · no_animals</text>
+
+  <!-- train final -> Row 3 -->
+  <path d="M 814 422 L 1364 422 L 1364 556 L 116 556 L 116 616" class="arr" marker-end="url(#ah)"/>
+  <text x="1088" y="413" text-anchor="middle" class="f edge">15.933 train final (4.307 ekor + 11.626 mayoritas)</text>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 3: PREPROCESSING, FITUR & STAGE 2 (y = 588 .. 860)                 -->
+  <!-- ====================================================================== -->
+  <text x="164" y="582" class="f band">3. PREPROCESSING, FITUR, AUGMENTASI, &amp; STAGE 2</text>
+
+  <!-- Input 25.191 -->
+  <rect x="28" y="620" width="144" height="58" rx="6" class="box"/>
+  <text x="100" y="641" text-anchor="middle" class="f hd">Input Materialize</text>
+  <text x="100" y="657" text-anchor="middle" class="f edge">25.191 citra</text>
+  <text x="100" y="671" text-anchor="middle" class="f sub">decode RGB dari .tar</text>
+
+  <!-- Split to Geometry (straight) and Features (down) -->
+  <line x1="172" y1="649" x2="236" y2="649" class="arr" marker-end="url(#ah)"/>
+  <path d="M 202 649 L 202 795 L 236 795" class="arr" marker-end="url(#ah)"/>
+
+  <!-- Route Stage 1? -->
+  <polygon points="240,649 292,617 344,649 292,681" class="diamond"/>
+  <text x="292" y="646" text-anchor="middle" class="f hd">Route?</text>
+  <text x="292" y="660" text-anchor="middle" class="f sub">Stage 1</text>
+
+  <!-- Path A -->
+  <path d="M 344 649 L 368 649 L 368 624 L 404 624" class="arr" marker-end="url(#ah)"/>
+  <text x="386" y="618" text-anchor="middle" class="f edge-m">A</text>
+  <rect x="408" y="602" width="194" height="44" rx="6" class="box"/>
+  <text x="505" y="621" text-anchor="middle" class="f hd">Path A · Crop ROI (+18%)</text>
+  <text x="505" y="635" text-anchor="middle" class="f sub">letterbox 384×384 · det_conf</text>
+
+  <!-- Path B -->
+  <path d="M 344 649 L 368 649 L 368 676 L 404 676" class="arr" marker-end="url(#ah)"/>
+  <text x="386" y="690" text-anchor="middle" class="f edge-m">B</text>
+  <rect x="408" y="654" width="194" height="44" rx="6" class="box"/>
+  <text x="505" y="673" text-anchor="middle" class="f hd">Path B · Full-Frame (−10%)</text>
+  <text x="505" y="687" text-anchor="middle" class="f sub">letterbox 384×384 · conf=0</text>
+
+  <!-- Merge -> WebDataset -->
+  <path d="M 602 624 L 634 624 L 634 645 L 664 645" class="arr" marker-end="url(#ah)"/>
+  <path d="M 602 676 L 634 676 L 634 657 L 664 657" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="668" y="620" width="186" height="60" rx="6" class="box"/>
+  <text x="761" y="641" text-anchor="middle" class="f hd">WebDataset (.tar)</text>
+  <text x="761" y="656" text-anchor="middle" class="f sub">.jpg 384×384 q92 + .json</text>
+  <text x="761" y="670" text-anchor="middle" class="f sub">train / val / test</text>
+
+  <!-- eval bypass to Stage 2 DL -->
+  <path d="M 812 620 L 812 588 L 1465 588 L 1465 616" class="arr" marker-end="url(#ah)"/>
+  <text x="1138" y="581" text-anchor="middle" class="f edge-m">val (3.678) + test (5.580): Normalize saja (0 aug)</text>
+
+  <!-- Shards -> is_ir? -->
+  <line x1="854" y1="650" x2="922" y2="650" class="arr" marker-end="url(#ah)"/>
+
+  <polygon points="926,650 972,616 1018,650 972,684" class="diamond"/>
+  <text x="972" y="647" text-anchor="middle" class="f hd">is_ir?</text>
+  <text x="972" y="661" text-anchor="middle" class="f sub">(train)</text>
+
+  <!-- Aug RGB -->
+  <path d="M 1018 650 L 1044 650 L 1044 624 L 1080 624" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1062" y="617" text-anchor="middle" class="f edge-m">RGB</text>
+  <rect x="1084" y="602" width="250" height="44" rx="6" class="box-dash"/>
+  <text x="1209" y="621" text-anchor="middle" class="f hd">Augmentasi RGB (train)</text>
+  <text x="1209" y="635" text-anchor="middle" class="f sub">ISONoise · ±0,15 · ToGray(0,25) · Flip/Blur/Drop</text>
+
+  <!-- Aug IR -->
+  <path d="M 1018 650 L 1044 650 L 1044 680 L 1080 680" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1062" y="693" text-anchor="middle" class="f edge-m">IR</text>
+  <rect x="1084" y="658" width="250" height="44" rx="6" class="box-dash"/>
+  <text x="1209" y="677" text-anchor="middle" class="f hd">Augmentasi IR (train)</text>
+  <text x="1209" y="691" text-anchor="middle" class="f sub">GaussNoise · −0,05..0,15 · Flip/Blur/Drop(114)</text>
+
+  <!-- Aug -> Stage 2 DL -->
+  <path d="M 1334 624 L 1368 624 L 1368 644 L 1394 644" class="arr" marker-end="url(#ah)"/>
+  <path d="M 1334 680 L 1368 680 L 1368 658 L 1394 658" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="1398" y="620" width="134" height="62" rx="6" class="box-end"/>
+  <text x="1465" y="641" text-anchor="middle" class="f hd">Stage 2 DL</text>
+  <text x="1465" y="656" text-anchor="middle" class="f sub">ConvNeXt / DINOv2</text>
+  <text x="1465" y="670" text-anchor="middle" class="f sub">+ Logit Adj (8 cls)</text>
+
+  <!-- Lower Track: 12 Features -> index.parquet -> XGBoost -->
+  <rect x="240" y="740" width="362" height="110" rx="6" class="box"/>
+  <text x="421" y="760" text-anchor="middle" class="f hd">Ekstraksi 12 Fitur Citra Asli (sebelum encode JPEG)</text>
+  <text x="254" y="780" class="f sub">• Sensor: is_ir_grayscale, mean_luminance</text>
+  <text x="254" y="798" class="f sub">• Kualitas: laplacian_sharpness, local_contrast</text>
+  <text x="254" y="816" class="f sub">• Geometri: is_path_a, num_det, det_conf_raw/eff, area, aspect, edge</text>
+  <text x="254" y="834" class="f sub">• Validasi: feature_valid (tanpa NaN)</text>
+
+  <line x1="602" y1="795" x2="664" y2="795" class="arr" marker-end="url(#ah)"/>
+
+  <rect x="668" y="765" width="186" height="60" rx="6" class="box"/>
+  <text x="761" y="786" text-anchor="middle" class="f hd">index.parquet</text>
+  <text x="761" y="801" text-anchor="middle" class="f sub">25.191 baris · 12 fitur</text>
+  <text x="761" y="815" text-anchor="middle" class="f sub">+ burst &amp; cluster ID</text>
+
+  <!-- index.parquet feeds is_ir? -->
+  <path d="M 761 765 L 761 722 L 972 722 L 972 688" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="868" y="715" text-anchor="middle" class="f edge-m">is_ir_grayscale + route</text>
+
+  <!-- index.parquet -> Stage 2 Non-DL XGBoost -->
+  <line x1="854" y1="795" x2="1080" y2="795" class="arr" marker-end="url(#ah)"/>
+  <text x="968" y="786" text-anchor="middle" class="f edge-m">9 fitur tabular + 768-dim frozen embed</text>
+
+  <rect x="1084" y="765" width="250" height="60" rx="6" class="box-end"/>
+  <text x="1209" y="786" text-anchor="middle" class="f hd">Stage 2 Non-DL · XGBoost</text>
+  <text x="1209" y="801" text-anchor="middle" class="f sub">softprob 8 kelas + sample_weight</text>
+  <text x="1209" y="815" text-anchor="middle" class="f sub">pembanding Non-DL</text>
+</svg>
