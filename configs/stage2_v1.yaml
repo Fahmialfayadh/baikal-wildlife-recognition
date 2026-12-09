@@ -1,4 +1,4 @@
-# Stage 2 & Stage 3 modeling configuration (v1).
+# Stage 2 modeling configuration (v1).
 #
 # Paths are resolved relative to BAIKAL_DATA_DIR unless absolute.
 preprocess_config: configs/preprocess_v1.yaml
@@ -59,9 +59,3 @@ m2b_dinov2:
   tau: 0.75
   patience: 4
   grad_checkpointing: true
-
-stage3:
-  temp_bounds:
-    - 0.1
-    - 10.0
-  ece_bins: 15

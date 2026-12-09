@@ -151,12 +151,19 @@ def test_stage2_config_matches_preprocess_classes() -> None:
     s2_cfg = yaml.safe_load((REPO_ROOT / "configs" / "stage2_v1.yaml").read_text("utf-8"))
     assert s2_cfg["classes"] == prep_cfg["classes"]
     assert tuple(s2_cfg["classes"]) == CLASSES
+    assert "stage3" not in s2_cfg
 
 
 def test_stage2_modeling_notebook_structure_and_ast() -> None:
     nb_path = REPO_ROOT / "script" / "stage2" / "stage2_modeling.ipynb"
     assert nb_path.is_file()
-    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    raw_nb = nb_path.read_text(encoding="utf-8")
+    lowered = raw_nb.lower()
+    assert "stage3" not in lowered
+    assert "sugeno" not in lowered
+    assert "fuzzy" not in lowered
+
+    nb = json.loads(raw_nb)
     assert nb["nbformat"] == 4
     cells = nb["cells"]
     assert len(cells) >= 12

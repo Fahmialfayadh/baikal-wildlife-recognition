@@ -266,7 +266,7 @@ def build_predictions_dataframe(
     probs: np.ndarray,
     classes: Sequence[str],
 ) -> Any:
-    """Assemble standardized prediction DataFrame for Stage 2 evaluation & Stage 3."""
+    """Assemble standardized prediction DataFrame for Stage 2 evaluation and downstream analysis."""
     if pd is None:
         raise ImportError("pandas is required for build_predictions_dataframe")
 
