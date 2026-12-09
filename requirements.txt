@@ -22,5 +22,6 @@ ipython>=8.0
 pytest>=8.0
 
 # Install separately, matching the runtime:
-# - torch, torchvision: choose the wheel for the target CUDA/CPU runtime.
+# - torch, torchvision, timm>=1.0: choose the wheel for the target CUDA/CPU runtime.
+# - xgboost>=2.0, scikit-learn>=1.4: Stage 2 M1 frozen-embedding baseline.
 # - sparrow-engine-gpu, google.colab: Colab-only, already present in that runtime.
