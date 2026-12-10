@@ -11,8 +11,12 @@ from src.common.io import atomic_write_parquet
 from src.common.paths import resolve_paths
 from src.common.schema import MANIFEST_REQUIRED_COLUMNS, validate_manifest
 from src.stage0.cluster import assign_camera_clusters, extract_thumbnails, representatives
-from src.stage0.manifest import DEFAULT_PRUNE_RATIO, finalize, join_inputs
-from src.stage0.report import low_conf_rescue_train_mask
+from src.stage0.manifest import (
+    DEFAULT_PRUNE_RATIO,
+    finalize,
+    join_inputs,
+    low_conf_rescue_train_mask,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -21,8 +25,8 @@ def run(
     cfg: Config,
     *,
     per_group: int = 3,
-    threshold: float = 0.25,
-    linkage_method: str = "average",
+    threshold: float = 0.10,
+    linkage_method: str = "complete",
     prune_ratio: float = DEFAULT_PRUNE_RATIO,
 ) -> pd.DataFrame:
     paths = resolve_paths(cfg)
