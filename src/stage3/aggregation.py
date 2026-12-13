@@ -7,18 +7,21 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 
 
 EPS = 1e-8
 
 
 def apply_temperature_scaling(
-    logits: torch.Tensor | np.ndarray | list[float],
+    logits: np.ndarray | list[float] | object,
     temperature: float = 1.0,
 ) -> np.ndarray:
     """Apply temperature scaling to raw logits (1D or 2D array)."""
-    if isinstance(logits, torch.Tensor):
+    if torch is not None and isinstance(logits, torch.Tensor):
         logits_np = logits.detach().cpu().numpy().astype(np.float64)
     else:
         logits_np = np.asarray(logits, dtype=np.float64)
@@ -58,7 +61,7 @@ class SimpleSequenceAggregator:
             out["p_dl2"] = apply_temperature_scaling(frame["logits_dl2"], self.temp_b)
         if "probs_xgb" in frame and frame["probs_xgb"] is not None:
             xgb_raw = frame["probs_xgb"]
-            p_xgb = xgb_raw.detach().cpu().numpy() if isinstance(xgb_raw, torch.Tensor) else np.asarray(xgb_raw, dtype=np.float64)
+            p_xgb = xgb_raw.detach().cpu().numpy() if (torch is not None and isinstance(xgb_raw, torch.Tensor)) else np.asarray(xgb_raw, dtype=np.float64)
             out["p_xgb"] = p_xgb / (np.sum(p_xgb) + EPS)
 
         # Mode B: Single-route fallback (menjaga kompatibilitas penuh dengan struktur lamamu)
@@ -69,7 +72,7 @@ class SimpleSequenceAggregator:
                 temp = self.temp_a if route == "Path_A" else self.temp_b
                 out["p_single"] = apply_temperature_scaling(scores, temperature=temp)
             else:
-                p_s = scores.detach().cpu().numpy() if isinstance(scores, torch.Tensor) else np.asarray(scores, dtype=np.float64)
+                p_s = scores.detach().cpu().numpy() if (torch is not None and isinstance(scores, torch.Tensor)) else np.asarray(scores, dtype=np.float64)
                 out["p_single"] = p_s / (np.sum(p_s) + EPS)
 
         # Hitung Simple Average tingkat frame dari seluruh model yang tersedia di frame ini

@@ -1,0 +1,7 @@
+Model / Variant,Level,Accuracy,Macro_F1,Weighted_F1,Rare_Macro_F1,Rare_Macro_Recall,Log_Loss,Brier_Score
+1. DL Model 1 Only (Calibrated),Burst,0.9622,0.9378,0.9622,0.9152,0.9722,0.1401,0.0581
+2. DL Model 2 Only (Calibrated),Burst,0.9698,0.942,0.9698,0.9303,0.9815,0.1339,0.0516
+3. XGBoost Metadata Only,Burst,0.9761,0.9432,0.9761,0.9143,0.9514,0.0867,0.0373
+4. DL1 + DL2 Simple Avg,Burst,0.9736,0.9494,0.9736,0.9303,0.9815,0.11,0.0456
+5. Frame Simple Avg (All Models),Frame,0.8833,0.8845,0.9055,0.8287,0.985,0.6068,0.2256
+6. Burst Simple Avg (Stage 3 Final),Burst,0.9798,0.9544,0.98,0.9352,0.9907,0.0866,0.0361
