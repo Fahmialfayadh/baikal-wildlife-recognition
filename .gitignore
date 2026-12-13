@@ -234,3 +234,6 @@ data/preprocessed/
 
 ppt/
 script/_download_gdrive/README.md
+
+# Scratch scripts (AI helper, not part of the pipeline)
+scripts/tmp/
