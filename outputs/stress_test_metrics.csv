@@ -1,0 +1,17 @@
+corruption_fraction,Method,accuracy,macro_f1,ece,brier,errors
+0.0,0. Non-Fuzzy Baseline (Uniform Avg),0.9811,0.9591,0.0183,0.0338,15
+0.0,1. TSK Standar (Summation),0.9811,0.9591,0.0128,0.0315,15
+0.0,2. TSK + Bagging Aggregation,0.9811,0.9591,0.0128,0.0315,15
+0.0,3. TSK + AdaBoost.R2 Aggregation,0.9811,0.9591,0.0122,0.0308,15
+0.2,0. Non-Fuzzy Baseline (Uniform Avg),0.9798,0.9565,0.0835,0.0569,16
+0.2,1. TSK Standar (Summation),0.9798,0.9565,0.0251,0.0346,16
+0.2,2. TSK + Bagging Aggregation,0.9798,0.9565,0.0252,0.0346,16
+0.2,3. TSK + AdaBoost.R2 Aggregation,0.9798,0.9565,0.0269,0.0341,16
+0.4,0. Non-Fuzzy Baseline (Uniform Avg),0.9798,0.9565,0.1548,0.085,16
+0.4,1. TSK Standar (Summation),0.9798,0.9565,0.0426,0.0369,16
+0.4,2. TSK + Bagging Aggregation,0.9798,0.9565,0.0412,0.0369,16
+0.4,3. TSK + AdaBoost.R2 Aggregation,0.9798,0.9565,0.0459,0.0368,16
+0.6,0. Non-Fuzzy Baseline (Uniform Avg),0.9824,0.9575,0.2263,0.1149,14
+0.6,1. TSK Standar (Summation),0.9824,0.9575,0.0577,0.0387,14
+0.6,2. TSK + Bagging Aggregation,0.9824,0.9575,0.0594,0.0387,14
+0.6,3. TSK + AdaBoost.R2 Aggregation,0.9824,0.9575,0.0641,0.0387,14
