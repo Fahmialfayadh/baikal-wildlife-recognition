@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import numpy as np
-from kk.tsk_base import FirstOrderTSKModel
+from src.kk.tsk_base import FirstOrderTSKModel
 
 @dataclass
 class BaggedTSKEstimator:

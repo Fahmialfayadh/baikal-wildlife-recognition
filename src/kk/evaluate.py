@@ -4,7 +4,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score, mean_absolute_error, mean_squared_error, recall_score
-from kk.downstream import BurstDownstreamResult
+from src.kk.downstream import BurstDownstreamResult
 
 def compute_ece(probs: np.ndarray, y_true: np.ndarray, n_bins: int = 10) -> float:
     """Menghitung Expected Calibration Error (ECE) multiclass."""

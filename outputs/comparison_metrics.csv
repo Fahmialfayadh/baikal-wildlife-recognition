@@ -1,0 +1,5 @@
+Method,Fuzzy_RMSE,Fuzzy_MAE,Burst_Macro_F1,Burst_Weighted_F1,Rare_Class_Recall,ECE,Brier_Score,Error_Capture@25%,Is_Champion
+0. Non-Fuzzy Baseline (Uniform Avg),,,0.9591,0.9812,1.0,0.0183,0.0338,0.8667,False
+1. TSK Standar (Summation),0.3154,0.1097,0.9591,0.9812,1.0,0.0128,0.0315,0.8667,False
+2. TSK + Bagging Aggregation,0.3154,0.1096,0.9591,0.9812,1.0,0.0128,0.0315,0.8667,False
+3. TSK + AdaBoost.R2 Aggregation,0.3003,0.1606,0.9591,0.9812,1.0,0.0122,0.0308,0.8667,True

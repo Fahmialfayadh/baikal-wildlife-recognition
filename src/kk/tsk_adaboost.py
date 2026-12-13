@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Optional
 import numpy as np
 import pandas as pd
-from kk.tsk_base import EPS, FirstOrderTSKModel
+from src.kk.tsk_base import EPS, FirstOrderTSKModel
 
 @dataclass
 class BoostedRuleEntry:
