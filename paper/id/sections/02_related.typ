@@ -1,0 +1,107 @@
+#heading(numbering: none)[2 Latar Belakang dan Penelitian Terkait]
+
+#heading(numbering: none)[2.1 Pengenalan Long-Tail pada Citra Kamera Jebak]
+
+PACTraD @pactrad menjadi pembanding terdekat karena penelitian ini memakai
+subset Baikal yang sama. Pada protokol PACTraD, DINOv3 dengan mekanisme
+attention yang diusulkan mencapai weighted F1 0.964 dan macro F1 0.829.
+DINOv3 tanpa attention mencapai weighted F1 0.943. Selisih antara weighted F1
+dan macro F1 memperlihatkan bahwa skor keseluruhan dapat menyamarkan kinerja
+kelas minoritas. Angka tersebut tidak dapat dibandingkan langsung dengan
+penelitian ini karena komposisi data dan protokol split berbeda. PACTraD
+menyediakan anotasi klasifikasi, deteksi, dan segmentasi, serta validation yang
+memisahkan lokasi kamera.
+
+Cunha et al. @cunha membandingkan strategi long-tail pada empat dataset kamera
+jebak. Square-root sampling meningkatkan kinerja kelas minoritas sekitar 15%,
+tetapi menurunkan akurasi kelas mayoritas sedikitnya 3%. Metode dua cabang yang
+mereka usulkan berupaya mempertahankan peningkatan pada kelas langka sembari
+membatasi penurunan pada kelas mayoritas. Temuan ini menjadi alasan untuk
+melaporkan kinerja per kelas, bukan hanya skor keseluruhan.
+
+Liu dan Burghardt @liu menguji beragam metode long-tail pada dataset NACTI.
+Mereka melaporkan bahwa kelas ekor masih dapat gagal dikenali ketika domain
+bergeser tajam. Artinya, penyesuaian loss saja belum menjamin generalisasi.
+Dalam penelitian ini, split berbasis grup dan metrik per kelas digunakan untuk
+menilai kebocoran data dan kinerja kelas secara terpisah.
+
+#heading(numbering: none)[2.2 Deteksi sebagai Keputusan Routing]
+
+Pada sejumlah alur kamera jebak, detektor digunakan untuk membuat crop satwa
+dan menyaring citra tanpa deteksi sebelum klasifikasi @beery. Pada data
+penelitian ini, ketersediaan box berbeda tajam antar kelas. Karena itu, citra
+tanpa deteksi tidak selalu aman untuk dianggap kosong: aturan tersebut berisiko
+lebih sering menghilangkan `hare` dan `badger` daripada kelas yang hampir selalu
+memiliki box.
+
+Jika hasil deteksi hanya menentukan jalur input, ambang tetap perlu
+memperhitungkan dampaknya pada tiap kelas. False positive dan box yang terlewat
+memiliki konsekuensi berbeda untuk `deer` dan `hare`. Citra tanpa box juga
+tetap perlu mendapat prediksi kelas. Desain dua jalur pada Bagian 3.2 mengikuti
+prinsip ini: detektor menentukan bentuk input, sedangkan citra tanpa deteksi
+tetap diteruskan ke model klasifikasi.
+
+#heading(numbering: none)[2.3 Redundansi dan Pruning Berbasis Grup]
+
+Arsip kamera jebak umumnya berisi burst, yaitu rangkaian citra dari satu
+kejadian. Sha et al. @sha mengusulkan pruning bertingkat berdasarkan kelas dan
+lokasi untuk menjaga keragaman saat mengurangi data. Penelitian ini menerapkan
+kuota bertingkat pada burst yang direkonstruksi dari urutan citra. Kuota hanya
+dihitung untuk training. Di dalam burst, citra dipilih secara deterministik
+berdasarkan confidence dan posisinya dalam urutan.
+
+Prinsip yang sama berlaku untuk pembagian data. Grup, bukan citra tunggal,
+menjadi unit split agar citra yang hampir identik tidak tersebar ke training
+dan evaluasi. Dalam arsip ini, satu burst `deer` dapat berisi lebih dari
+seratus citra, sedangkan satu burst `bear` dapat melebihi seribu. Split yang
+mengabaikan batas burst berisiko menempatkan citra serupa pada kedua sisi.
+Pruning tanpa kuota kelas juga berisiko menghapus kelas langka atau tidak cukup
+mengurangi data dari kelas mayoritas.
+
+#heading(numbering: none)[2.4 Menggabungkan Prediksi dalam Burst]
+
+Satu burst menghasilkan beberapa prediksi untuk satu kejadian. Cara
+menggabungkannya menentukan label akhir. Ordered weighted averaging @yager
+memperluas mean dengan memberi bobot menurut urutan nilai input. Beberapa
+variannya menentukan bobot dari distribusi data. Namun, operator tersebut
+tidak membedakan mutu sumber prediksi. Tanpa sinyal kualitas, citra tajam dan
+buram diperlakukan sama. Confidence saja juga tidak cukup: prediksi yang salah
+pada citra buram dapat memiliki confidence tinggi.
+
+Inferensi fuzzy menyediakan cara untuk memasukkan sinyal kualitas melalui
+aturan yang dapat dibaca. Sistem Takagi–Sugeno @takagi memetakan input ke
+himpunan linguistik, lalu menggabungkan keluaran aturan dengan rata-rata
+berbobot. Rule base tetap perlu ditentukan. Rancangan penelitian ini memakai
+dua fungsi monoton untuk menetapkan nilai awal konsekuen. Optimasi parameter
+pada validation belum dilakukan.
+
+Agregasi juga memerlukan probabilitas yang terkalibrasi. Guo et al. @guo
+menunjukkan bahwa neural network modern dapat menghasilkan probabilitas yang
+terlalu yakin, dan temperature scaling pada validation dapat memperbaikinya.
+Karena crop dan citra utuh memiliki karakteristik visual berbeda, penelitian
+ini akan menguji skalar suhu yang terpisah untuk tiap jalur. Dampaknya masih
+perlu diukur.
+
+Burst juga dapat diproses sebagai sekuens. Model recurrent atau berbasis
+attention dapat mempelajari cara menggabungkan citra. Namun, panjang burst
+bervariasi dari satu hingga lebih dari seribu citra, sehingga pelatihannya
+memerlukan strategi untuk menangani panjang sekuens yang berbeda. Label kelas
+menjadi salah satu syarat rekonstruksi burst dalam penelitian ini. Akibatnya,
+grup yang terbentuk homogen menurut label karena aturan tersebut, bukan karena
+setiap kejadian kamera pasti hanya memuat satu spesies. Agregasi pada data ini
+karena itu terbatas pada grup yang dibentuk secara offline dari anotasi.
+Penelitian ini memilih pooling dengan bobot keandalan yang eksplisit agar dasar
+keputusannya mudah ditinjau, sesuai kebutuhan antrean pemeriksaan pada Bagian
+3.5.
+
+#heading(numbering: none)[2.5 Kesenjangan Penelitian]
+
+Studi yang dibahas di atas menyoroti kurasi, long-tail, atau agregasi sebagai
+masalah yang berbeda. Dalam cakupan pustaka yang ditinjau di sini, belum ada
+studi yang menguji kurasi grup, routing untuk citra tanpa box, dan agregasi
+burst berbobot keandalan pada arsip yang sama. Di antara studi yang dibahas,
+belum tampak perbandingan agregasi dengan pooling terkalibrasi pada split yang
+memisahkan burst dan klaster proksi lokasi. Penelitian ini merangkai keputusan
+desain tersebut dalam satu alur pengolahan data. Dampaknya terhadap kinerja
+klasifikasi dan agregasi belum diketahui karena eksperimen model belum
+dijalankan.
