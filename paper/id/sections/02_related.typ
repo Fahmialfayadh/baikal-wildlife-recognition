@@ -84,17 +84,8 @@ terlalu yakin, dan temperature scaling pada validation dapat memperbaikinya.
 Penelitian ini menerapkan skalar suhu terpisah untuk kedua backbone deep
 learning, masing-masing difit pada validation.
 
-Burst juga dapat diproses sebagai sekuens. Model recurrent atau berbasis
-attention dapat mempelajari cara menggabungkan citra. Namun, panjang burst
-bervariasi dari satu hingga lebih dari seribu citra, sehingga pelatihannya
-memerlukan strategi untuk menangani panjang sekuens yang berbeda. Label kelas
-menjadi salah satu syarat rekonstruksi burst dalam penelitian ini. Akibatnya,
-grup yang terbentuk homogen menurut label karena aturan tersebut, bukan karena
-setiap kejadian kamera pasti hanya memuat satu spesies. Agregasi pada data ini
-karena itu terbatas pada grup yang dibentuk secara offline dari anotasi.
-Penelitian ini memilih pooling dengan bobot keandalan yang eksplisit agar dasar
-keputusannya mudah ditinjau, sesuai kebutuhan antrean pemeriksaan pada Bagian
-3.5.
+Burst juga dapat diproses sebagai sekuens menggunakan model recurrent atau berbasis attention untuk mempelajari penggabungan citra. 
+Namun, panjang burst yang bervariasi dari satu hingga lebih dari seratus citra menuntut strategi pelatihan khusus. Di sisi lain, kebutuhan antrean pemeriksaan pada Bagian 3.5 menghendaki dasar keputusan yang mudah ditinjau, sehingga penelitian ini memilih pooling dengan bobot keandalan eksplisit. Sebagai batasan, rekonstruksi burst dalam penelitian ini turut mensyaratkan kesamaan label kelas. Homogenitas label di dalam tiap grup merupakan konsekuensi aturan tersebut, bukan jaminan bahwa setiap kejadian kamera hanya memuat satu spesies. Oleh karena itu, agregasi pada data ini terbatas pada grup yang dibentuk secara offline dari anotasi.
 
 #heading(numbering: none)[2.5 Kesenjangan Penelitian]
 

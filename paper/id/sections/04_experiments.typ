@@ -315,7 +315,10 @@ pada tabel melaporkan unit citra sebagai konteks level unit.
 Selisih per kelas berukuran kecil dan tersebar pada kedua arah. Kelas `hare`
 dan `wolf` memperoleh F1 0,8889 pada kedua pipeline dengan dukungan
 masing-masing 4 burst uji, sehingga satu burst setara 25 poin recall pada
-kelas tersebut.
+kelas tersebut. Perbandingan langsung antara kedua pipeline memberikan
+5 burst dengan prediksi berbeda (3 burst benar pada pipeline reliabilitas
+melawan 2 burst sebaliknya), dengan $Delta "Macro-F1" = +0{,}0048$ dan
+interval bootstrap 95% $[-0{,}0013, +0{,}0135]$ yang mencakup nol.
 
 #figure(
   image("../figures/fig3_per_class_f1.png", width: 100%),
@@ -340,6 +343,11 @@ Bootstrap berpasangan pada level burst (1.000x resample, seed 0) untuk
 pipeline lengkap AdaBoost.R2 terhadap baseline reliabilitas memberikan
 $Delta "ECE" = -0{,}0061$ dengan interval 95% $[-0{,}0119, -0{,}0003]$ dan
 $Delta "Brier" = -0{,}0031$ dengan interval 95% $[-0{,}0055, -0{,}0006]$.
+Selisih bobot fuzzy terhadap fusi gamma uniform memberikan
+$Delta "ECE" = +0{,}0008$ dengan interval 95% $[-0{,}0030, +0{,}0049]$ dan
+$Delta "Brier" = -0{,}0003$ dengan interval 95% $[-0{,}0011, +0{,}0007]$;
+kedua interval mencakup nol, sehingga pengaruh tambahan bobot fuzzy pada
+kedua metrik ini berada dalam rentang ketidakpastian resample pada test ini.
 Kualitas skor reliabilitas terhadap target pada test adalah RMSE/MAE
 0,3154/0,1097 untuk TSK standar, 0,3154/0,1096 untuk bagging, dan
 0,3003/0,1606 untuk AdaBoost.R2.
@@ -406,7 +414,9 @@ tertangkap mencapai 0,8667 untuk semua varian.
 Ambang confidence sederhana ($"conf" <= 0{,}8$) menangkap 9 error yang sama
 dengan 24 burst ditinjau dan presisi 0,375 pada test ini. Area di bawah kurva
 ranking $1 - "confidence"$ varian terpilih adalah 0,9111, dibandingkan 0,8778
-untuk skor triage fuzzy. Pemilihan sinyal untuk antrean kurator dengan
+untuk skor triage fuzzy. Interval bootstrap 95% untuk selisih AUC tersebut
+adalah $[-0{,}0698, -0{,}0033]$, sepenuhnya di bawah nol. Pemilihan sinyal
+untuk antrean kurator dengan
 demikian memperhitungkan keterbacaan skor reliabilitas, yang dibangun dari
 margin kedua keluarga model dan kesepakatan di antara keduanya, di samping
 angka penangkapan error.
@@ -525,7 +535,10 @@ kedua peran tersebut untuk kualitas probabilitas.
 *Ukuran bukti uji.* Test memuat 15 error pada pipeline reliabilitas dan 16 error pada
 Stage 3. Satu burst error setara sekitar 6,7 poin proporsi error tertangkap,
 dan kelas `hare` serta `wolf` masing-masing memiliki 4 burst uji. Perbedaan
-kecil antarvarian pada metrik flag bersifat indikatif.
+kecil antarvarian pada metrik flag bersifat indikatif. Resample per burst
+untuk selisih Macro-F1 frame ke burst memberikan interval 95%
+$[-0{,}0392, +0{,}1809]$ yang mencakup nol, mencerminkan dominasi satu burst
+ekstrem pada variabilitas metrik frame.
 
 *Uji stres level probabilitas.* Uji stres pada Bagian 4.3.7 beroperasi pada
 probabilitas model. Efek degradasi piksel nyata seperti blur dan noise
