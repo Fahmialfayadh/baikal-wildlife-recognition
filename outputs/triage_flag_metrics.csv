@@ -1,0 +1,5 @@
+Method,Burst_Macro_F1_recomputed,ECE_recomputed,Brier_recomputed,Pred_diff_vs_baseline,Errors_total,Burst_reviewed,TP,FP,FN,TN,ECR_at_threshold,Queue_precision,Review_Burden_pct,AutoAccept_Error_Rate,Reviews_per_error,N_standard,Err_standard,N_critical,Err_critical,ErrAUC_triage_score,PRAUC_triage_score,ErrAUC_1minusconf,PRAUC_1minusconf,Top28_caught,Top38_caught,OracleFixFlagged_Accuracy,OracleFixFlagged_MacroF1,OracleFixFlagged_ErrorsLeft
+0. Non-Fuzzy Baseline (Uniform Avg),0.9591,0.0183,0.0338,0,15,28,9,19,6,760,0.6,0.3214,3.53,0.0078,3.11,28,9,0,0,0.9065,0.25,0.9074,0.2912,9,9,0.9924,0.9657,6
+1. TSK Standar (Summation),0.9591,0.0128,0.0315,0,15,45,9,36,6,743,0.6,0.2,5.67,0.008,5.0,35,5,10,4,0.9023,0.2868,0.9102,0.252,8,9,0.9924,0.9657,6
+2. TSK + Bagging Aggregation,0.9591,0.0128,0.0315,0,15,44,9,35,6,744,0.6,0.2045,5.54,0.008,4.89,35,6,9,3,0.9039,0.3165,0.9101,0.2509,8,9,0.9924,0.9657,6
+3. TSK + AdaBoost.R2 Aggregation,0.9591,0.0122,0.0308,0,15,38,9,29,6,750,0.6,0.2368,4.79,0.0079,4.22,28,5,10,4,0.8778,0.2651,0.9111,0.3244,9,9,0.9924,0.9657,6
