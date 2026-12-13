@@ -73,7 +73,7 @@ Acuan tunggal (*single source of truth*) alur data, parameter final Stage 0, dan
 - **Stop sisa `no_animals` `0-det` (`-4.855`):** dihentikan karena batas kuota GPU Colab setelah seluruh 7 kelas satwa selesai 100% di Stage 1; `13.506` `no_animals` aktif (`73,6%`) lolos Stage 1 secara seragam tanpa *train-serve skew*.
 - **Rekonstruksi grup (tanpa `camera_id`/`sequence_id` resmi):**
   - `burst_group_id` (`5.327` burst aktif): frame berurutan dengan kelas & resolusi identik dan IoU `xyxy[0] >= 0,50` (atau sama-sama `0-det`). Dipakai untuk split **`test`** (*group-stratified*, 0 burst overlap).
-  - `camera_cluster_id` (`src/stage0/cluster.py`): mask bbox satwa pada `3` frame per burst → pHash 64-bit latar belakang → *hierarchical clustering* per resolusi dengan **`method = "complete"`** pada `THRESHOLD = 0.10` (mencegah *chaining* kamera malam IR). Dipakai untuk split **`val`** (*location-disjoint*, 0 overlap kamera dengan `train`).
+  - `camera_cluster_id` (`src/stage0/cluster/`): mask bbox satwa pada `3` frame per burst → pHash 64-bit latar belakang → *hierarchical clustering* per resolusi dengan **`method = "complete"`** pada `THRESHOLD = 0.10` (mencegah *chaining* kamera malam IR). Dipakai untuk split **`val`** (*location-disjoint*, 0 overlap kamera dengan `train`).
 
 <details>
 <summary>Detail teknis pemulihan arsip (Google Drive FUSE, HTTP Range, &amp; chunking)</summary>

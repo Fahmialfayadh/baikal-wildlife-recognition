@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1908 450" width="1908" height="450">
+  <defs>
+    <style>
+      .t-h1   { font: 700 18px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-sub  { font: 400 11.5px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #475569; }
+      .t-box  { font: 700 12.5px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-mut  { font: 400 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #475569; }
+      .t-lbl  { font: 700 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #0f172a; }
+      .t-leg  { font: 500 11px 'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #334155; }
+      .box      { fill: #ffffff; stroke: #0f172a; stroke-width: 1.5; rx: 6; ry: 6; }
+      .box-dash { fill: #f1f5f9; stroke: #475569; stroke-width: 1.4; stroke-dasharray: 5 3; rx: 6; ry: 6; }
+      .box-end  { fill: #ffffff; stroke: #0f172a; stroke-width: 2.2; rx: 6; ry: 6; }
+      .diamond  { fill: #ffffff; stroke: #0f172a; stroke-width: 1.5; stroke-linejoin: round; }
+      .arr      { fill: none; stroke: #0f172a; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+      .arr-dash { fill: none; stroke: #475569; stroke-width: 1.4; stroke-dasharray: 5 3; stroke-linejoin: round; }
+      .brk      { fill: none; stroke: #cbd5e1; stroke-width: 1.2; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="6" orient="auto">
+      <path d="M0,0.8 L9,4 L0,7.2 Z" fill="#0f172a"/>
+    </marker>
+    <marker id="ah-d" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="6" orient="auto">
+      <path d="M0,0.8 L9,4 L0,7.2 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1908" height="450" fill="#ffffff"/>
+
+  <!-- HEADER -->
+  <text x="36" y="38" class="t-h1">Detail Mekanisme Camera Clustering Stage 0</text>
+  <text x="36" y="58" class="t-sub">pHash latar 64-bit per burst_group_id · complete linkage pada Hamming distance (t = 0,10)</text>
+
+  <!-- LEGEND -->
+  <g transform="translate(1460, 26)">
+    <rect x="0" y="2" width="20" height="13" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+    <text x="27" y="13" class="t-leg">Proses</text>
+    <rect x="92" y="2" width="20" height="13" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 2"/>
+    <text x="119" y="13" class="t-leg">Fallback</text>
+    <polygon points="244,0 255,8.5 244,17 233,8.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+    <text x="262" y="13" class="t-leg">Keputusan</text>
+  </g>
+  <line x1="36" y1="74" x2="1872" y2="74" stroke="#e2e8f0" stroke-width="1"/>
+
+  <g transform="translate(0, -50)">
+
+  <!-- SCOPE BRACKETS -->
+  <path d="M36,240 L36,232 L860,232 L860,240" class="brk"/>
+  <text x="448" y="222" text-anchor="middle" class="t-sub">Per burst_group_id · 3 frame perwakilan</text>
+
+  <path d="M896,240 L896,232 L1850,232 L1850,240" class="brk"/>
+  <text x="1373" y="222" text-anchor="middle" class="t-sub">Per resolusi W × H · resolusi berbeda tidak digabung</text>
+
+  <!-- 1. burst_group_id -->
+  <rect x="36" y="263" width="140" height="74" class="box"/>
+  <text x="106" y="292" text-anchor="middle" class="t-box">burst_group_id</text>
+  <text x="106" y="311" text-anchor="middle" class="t-mut">urut seq_idx</text>
+
+  <line x1="176" y1="300" x2="212" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 2. Ambil 3 frame -->
+  <rect x="212" y="263" width="180" height="74" class="box"/>
+  <text x="302" y="292" text-anchor="middle" class="t-box">Ambil 3 Frame</text>
+  <text x="302" y="311" text-anchor="middle" class="t-mut">awal · tengah · akhir</text>
+
+  <line x1="392" y1="300" x2="428" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 3. Mask bbox + thumbnail -->
+  <rect x="428" y="263" width="200" height="74" class="box"/>
+  <text x="528" y="285" text-anchor="middle" class="t-box">Mask bbox (+10%)</text>
+  <text x="528" y="303" text-anchor="middle" class="t-mut">resize 32×32 BILINEAR</text>
+  <text x="528" y="321" text-anchor="middle" class="t-mut">np.nanmean → 1 latar</text>
+
+  <line x1="628" y1="300" x2="664" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 4. DCT -> pHash -->
+  <rect x="664" y="263" width="196" height="74" class="box"/>
+  <text x="762" y="285" text-anchor="middle" class="t-box">2D DCT 8×8</text>
+  <text x="762" y="303" text-anchor="middle" class="t-mut">median threshold</text>
+  <text x="762" y="321" text-anchor="middle" class="t-mut">→ pHash 64-bit</text>
+
+  <line x1="860" y1="300" x2="896" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 5. Pisah per resolusi -->
+  <rect x="896" y="263" width="164" height="74" class="box"/>
+  <text x="978" y="292" text-anchor="middle" class="t-box">Pisah per Resolusi</text>
+  <text x="978" y="311" text-anchor="middle" class="t-mut">kelompok W × H</text>
+
+  <line x1="1060" y1="300" x2="1092" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 6. Diamond: ada frame terbaca? -->
+  <polygon points="1150,258 1208,300 1150,342 1092,300" class="diamond"/>
+  <text x="1150" y="295" text-anchor="middle" class="t-box">Ada frame</text>
+  <text x="1150" y="312" text-anchor="middle" class="t-box">terbaca?</text>
+
+  <!-- Tidak -> fallback unik -->
+  <line x1="1150" y1="342" x2="1150" y2="392" class="arr-dash" marker-end="url(#ah-d)"/>
+  <text x="1162" y="372" class="t-lbl">Tidak</text>
+  <rect x="1020" y="392" width="260" height="66" class="box-dash"/>
+  <text x="1150" y="418" text-anchor="middle" class="t-box">&lt;W&gt;x&lt;H&gt;_unk_&lt;burst&gt;</text>
+  <text x="1150" y="437" text-anchor="middle" class="t-mut">fallback · tidak digabung</text>
+
+  <!-- Ya -> Hamming -->
+  <line x1="1208" y1="300" x2="1248" y2="300" class="arr" marker-end="url(#ah)"/>
+  <text x="1226" y="290" class="t-lbl">Ya</text>
+
+  <rect x="1248" y="263" width="170" height="74" class="box"/>
+  <text x="1333" y="292" text-anchor="middle" class="t-box">Hamming Distance</text>
+  <text x="1333" y="311" text-anchor="middle" class="t-mut">pdist · metric=hamming</text>
+
+  <line x1="1418" y1="300" x2="1454" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 8. Complete linkage -->
+  <rect x="1454" y="263" width="190" height="74" class="box"/>
+  <text x="1549" y="285" text-anchor="middle" class="t-box">Complete Linkage</text>
+  <text x="1549" y="303" text-anchor="middle" class="t-mut">t = 0,10</text>
+  <text x="1549" y="321" text-anchor="middle" class="t-mut">diameter ≤ 6/64 bit</text>
+
+  <line x1="1644" y1="300" x2="1680" y2="300" class="arr" marker-end="url(#ah)"/>
+
+  <!-- 9. camera_cluster_id -->
+  <rect x="1680" y="263" width="170" height="74" class="box-end"/>
+  <text x="1765" y="292" text-anchor="middle" class="t-box">&lt;W&gt;x&lt;H&gt;_cNNNN</text>
+  <text x="1765" y="311" text-anchor="middle" class="t-mut">label per burst</text>
+  </g>
+</svg>

@@ -50,21 +50,45 @@ def as_list(value: Any) -> list[Any]:
 
 
 def parse_boxes(value: Any) -> list[Box]:
-    """Parse a stage-1 ``animal_xyxy`` value into clamped boxes."""
+    """Parse stage-1 animal_xyxy values into valid, clamped bounding boxes."""
+
     boxes: list[Box] = []
-    for item in as_list(value):
+
+    items = as_list(value)
+
+    for item in items:
         if item is None:
             continue
-        coords = list(item)
+
+        try:
+            coords = list(item)
+        except TypeError:
+            continue
+
         if len(coords) != 4:
             continue
+
         try:
-            x0, y0, x1, y1 = (float(coord) for coord in coords)
+            x0 = float(coords[0])
+            y0 = float(coords[1])
+            x1 = float(coords[2])
+            y1 = float(coords[3])
         except (TypeError, ValueError):
             continue
-        if not all(math.isfinite(coord) for coord in (x0, y0, x1, y1)):
+
+        coordinates = (x0, y0, x1, y1)
+
+        if not all(math.isfinite(coord) for coord in coordinates):
             continue
-        boxes.append(Box(_clamp01(x0), _clamp01(y0), _clamp01(x1), _clamp01(y1)))
+
+        x0 = _clamp01(x0)
+        y0 = _clamp01(y0)
+        x1 = _clamp01(x1)
+        y1 = _clamp01(y1)
+
+        box = Box(x0, y0, x1, y1)
+        boxes.append(box)
+
     return boxes
 
 

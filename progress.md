@@ -76,7 +76,7 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 
 ### [Log #04] Implementasi Awal Stage 0 & Audit Split / Pruning
 - **Waktu:** `2026-12-07`
-- **Bagian:** Stage 0 (`src/stage0/cluster.py`, `src/stage0/manifest.py`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`)
+- **Bagian:** Stage 0 (`src/stage0/cluster/`, `src/stage0/manifest/`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`)
 - **Dikerjakan:**
   - Membangun pipeline Stage 0 end-to-end: *join* 3 sumber input, ekstraksi thumbnail latar belakang ter-masking (`32x32` grayscale + 64-bit pHash DCT, resumable `.npz` cache per tar), *hierarchical clustering* per resolusi, *group-based split* `75/10/15`, pruning khusus `train`, serta unit test (`52` test lulus total di repositori).
   - Melakukan audit kuantitatif atas hasil eksekusi awal pada `34.440` citra (`4.958` burst, `444` klaster kamera).
@@ -92,9 +92,9 @@ Catatan kronologis progres pengembangan pipeline, hasil tiap tahap, serta kesesu
 
 ### [Log #05] Perbaikan Stage 0 (Issue #9: GDP-CT Water-Filling & Greedy Val Split)
 - **Waktu:** `2026-12-08`
-- **Bagian:** Stage 0 (`src/stage0/manifest.py`, `src/stage0/cluster.py`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`, `docs/flowchart_data_to_aug.svg`)
+- **Bagian:** Stage 0 (`src/stage0/manifest/`, `src/stage0/cluster/`, `src/stage0/run.py`, `script/stage0/build_manifest.ipynb`, `tests/test_stage0.py`, `docs/flowchart_data_to_aug.svg`)
 - **Dikerjakan:**
-  - Mengganti *flat burst cap* manual (`bear: 20`, `deer: 4`) dengan `water_fill_keep()` dan 2-stage GDP-CT pruning (`R_prune = 0,40`) di `src/stage0/manifest.py`: Step 1 kuota kelas ($\tau_C$), Step 2 kuota burst ($\tau_P^c$) dengan prioritas 100% `Path_A` pada `no_animals`, Step 3 `_spread_top()`.
+  - Mengganti *flat burst cap* manual (`bear: 20`, `deer: 4`) dengan `water_fill_keep()` dan 2-stage GDP-CT pruning (`R_prune = 0,40`) di `src/stage0/manifest/prune.py`: Step 1 kuota kelas ($\tau_C$), Step 2 kuota burst ($\tau_P^c$) dengan prioritas 100% `Path_A` pada `no_animals`, Step 3 `_spread_top()`.
   - Memperbaiki `split_groups()` menggunakan *greedy scored selection* per `camera_cluster_id` (`val_class_cap = 0,35`, fallback `0,50` bila `< 2` frame, serta penjaga sisa klaster/burst untuk `train + test`) dan menambahkan validasi kelengkapan kelas di `finalize()`.
   - Menambahkan opsi `method` linkage (`"average"` / `"complete"`) di `cluster_hashes()` & `run()`, logging transparansi jumlah per tahap, serta tabel audit waterfall & diagnostik klaster per kelas di `script/stage0/build_manifest.ipynb`.
   - Menambahkan 5 unit test baru (heavy-tailed `bear`, klaster multi-kelas/besar `wolf` & `hare`, `complete` linkage, validasi `finalize()`) dan flowchart alur data terbaru di `docs/flowchart_data_to_aug.svg`.

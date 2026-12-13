@@ -90,6 +90,24 @@ def test_masked_background_hash_ignores_animal():
     assert (clean != masked).mean() < (clean != other).mean()
 
 
+def test_representatives_deduplicates_short_bursts():
+    df = pd.DataFrame(
+        [
+            {"image_name": "a0.jpg", "burst_group_id": "b1", "seq_idx": 0},
+            {"image_name": "b0.jpg", "burst_group_id": "b2", "seq_idx": 1},
+            {"image_name": "b1.jpg", "burst_group_id": "b2", "seq_idx": 2},
+            {"image_name": "c0.jpg", "burst_group_id": "b3", "seq_idx": 3},
+            {"image_name": "c1.jpg", "burst_group_id": "b3", "seq_idx": 4},
+            {"image_name": "c2.jpg", "burst_group_id": "b3", "seq_idx": 5},
+        ]
+    )
+
+    reps = representatives(df, per_group=3)
+
+    assert reps.groupby("burst_group_id").size().to_dict() == {"b1": 1, "b2": 2, "b3": 3}
+    assert reps["image_name"].is_unique
+
+
 def test_clusters_from_tar_end_to_end(tmp_path):
     scene_a = pattern_image((320, 240))
     scene_b = pattern_image((320, 240), grayscale=True).rotate(90)
