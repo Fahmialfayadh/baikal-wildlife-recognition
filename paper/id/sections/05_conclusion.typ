@@ -18,12 +18,17 @@ rasio jumlah citra antara kelas terbesar dan terkecil turun dari 79.6:1 setelah 
 menjadi 30.5:1 setelah pruning. Rasio 413.2:1 pada anotasi mentah merujuk pada
 populasi yang berbeda.
 
-Agregasi Sugeno yang dirancang memisahkan bobot prediksi dari prioritas
-pemeriksaan. Kelangkaan spesies hanya digunakan untuk menaikkan prioritas
-pemeriksaan, sedangkan bobot agregasi memakai confidence dan mutu visual.
-Namun, rumus skor mutu visual belum ditetapkan. Stage 2 masih dikerjakan dan
-hasil model belum tersedia untuk dilaporkan, sedangkan Stage 3 belum dimulai.
-Karena itu, belum ada bukti tentang kinerja klasifikasi maupun manfaat
-agregasi untuk prediksi burst. Klaim kinerja klasifikasi memerlukan hasil
-training dan evaluasi P3. Klaim tentang agregasi memerlukan definisi lengkap
-untuk $u_2$ dan evaluasi P4.
+Kinerja klasifikasi frame-level mencapai Macro-F1 validation tertinggi pada
+M2b (0,9494), dengan kesulitan terbesar pada `bear` di split yang memisahkan
+klaster proksi lokasi. Stage 3 merata-ratakan probabilitas terkalibrasi
+ketiga model dalam satu burst dan mencapai Macro-F1 0,9544 pada test.
+Pipeline reliabilitas fuzzy menghasilkan skor reliabilitas fuzzy untuk setiap frame; skor
+tersebut dipakai sebagai bobot penggabungan burst dan sebagai dasar flag
+triage. Pada ambang 30/65, flag meninjau 38 dari 794 burst (4,8%) dan
+menangkap 9 dari 15 error uji, dengan bucket peninjauan kritis berisi
+10 burst dan error rate 40,0%. Dekomposisi menunjukkan fusi gamma berbasis
+margin menyumbang penurunan ECE terbesar pada pipeline hilir reliabilitas, sedangkan
+bobot fuzzy mencapai Brier terendah dan menyediakan skor reliabilitas untuk
+flag. Kesimpulan agregasi berlaku pada satu split terkunci dengan 15–16
+error uji dan dukungan 4 burst untuk `hare` dan `wolf`, dengan pemilihan
+varian dan ambang sebagai analisis post-hoc pada test.

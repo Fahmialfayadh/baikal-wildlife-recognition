@@ -1,74 +1,65 @@
 #import "../template.typ": t3
 
-#heading(numbering: none)[Lampiran A: Basis Aturan Fuzzy]
+#heading(numbering: none)[Lampiran A: Aturan Terpilih TSK + AdaBoost.R2]
 
-Rule base ini merupakan kombinasi lengkap dari dua input kontinu dengan tiga
-himpunan linguistik dan satu kategori kelangkaan dengan tiga tingkat. Partisi
-dan fungsi keanggotaan trapesium yang digunakan dijelaskan pada Bagian 3.5.
-Input $u_1$ dan $u_2$ berada pada skala $[0, 1]$ dan $[0, 100]$, sedangkan
-$u_3$ bersifat kategorikal. Aturan $r$ ditulis sebagai berikut:
+Basis aturan memuat 27 kombinasi penuh dari tiga tingkat linguistik pada
+setiap input ($x_1$: margin DL, $x_2$: margin XGBoost, $x_3$: similaritas
+kosinus). Fungsi keanggotaan Gaussian memakai pusat 0,15/0,50/0,85 (rendah,
+sedang, tinggi) dan simpangan baku 0,20 untuk ketiga fitur pada ruang
+terskala $[0, 1]$. Skala fitur difit hanya pada validation dengan rentang:
+$x_1$ [0,0014; 0,9970], $x_2$ [0,0001; 0,9998], dan $x_3$ [0,0211; 1,0000].
 
-$ "IF " u_1 " is " A_i " AND " u_2 " is " B_j " AND " u_3 " is " C_k " THEN " z_r = c_(i j k), thin omega_r = omega_(i j) $
+Agregasi aturan AdaBoost.R2 memilih 18 dari 27 aturan. Inferensi memakai
+rata-rata terbobot atas aturan terpilih,
 
-Konsekuen aturan dihitung menggunakan:
+$ hat(w)(x) = frac(sum_t alpha_t bar(f)_(r_t)(x) y_(r_t)(x), sum_t alpha_t bar(f)_(r_t)(x)) $
 
-$ c_(i j k) = "clip"(15 + 32(2-i) + 12(2-j) + 14k, 10, 95), quad omega_(i j) = 0.04 + 0.30i + 0.18j $
-
-Indeks $i, j, k in {0, 1, 2}$ menunjukkan himpunan dari tingkat terendah
-hingga tertinggi. Koefisiennya mengatur kontribusi setiap faktor: ketidakpastian
-model menyumbang 32 poin pada skor triage, kelangkaan 14 poin, dan kualitas
-visual 12 poin. Dengan demikian, prediksi dengan confidence tinggi tetapi
-meragukan tetap dapat masuk antrean pemeriksaan sebelum citra yang kurang jelas
-namun prediksinya lebih masuk akal. Indeks $k$ tidak digunakan untuk menghitung
-bobot citra, sesuai pemisahan fungsi pada Bagian 3.5.
-
-@tab:rules memuat 27 aturan baseline yang dihasilkan dari koefisien tersebut.
-Optimasi koefisien pada validation belum dilakukan. Jika kelak dilakukan,
-nilai konsekuen pada tabel juga perlu diperbarui.
+dengan $bar(f)_r$ firing strength ternormalisasi atas 27 aturan, $y_r(x)$
+konsekuen linear aturan $r$, dan $alpha_t$ voting strength. Keluaran
+dipangkas ke $[0, 1]$. @tab:rules memuat aturan terpilih terurut menurun
+berdasarkan voting strength. Penomoran aturan mengikuti grid basis penuh
+0–26 pada implementasi. Sembilan aturan yang terbuang adalah R0
+(rendah/rendah/rendah), R1 (rendah/rendah/sedang), R3 (rendah/sedang/rendah),
+R12 (sedang/sedang/rendah), R13 (sedang/sedang/sedang), R18
+(tinggi/rendah/rendah), R19 (tinggi/rendah/sedang), R20
+(tinggi/rendah/tinggi), dan R23 (tinggi/sedang/tinggi), dengan urutan tingkat
+$x_1$/$x_2$/$x_3$.
 
 #counter(figure.where(kind: table)).update(0)
 
 #figure(
   align(center, t3(
-    ([ID], [$u_1$], [$u_2$], [$u_3$], [$z_r$], [Zona], [$omega_r$]),
+    ([Rank], [Aturan], [$x_1$ / $x_2$ / $x_3$], [Konsekuen $w_r$], [$alpha$], [Galat]),
     (
-      ([R01], [rendah], [buruk], [umum], [95], [prioritas tinggi], [0.04]),
-      ([R02], [rendah], [buruk], [menengah], [95], [prioritas tinggi], [0.04]),
-      ([R03], [rendah], [buruk], [langka], [95], [prioritas tinggi], [0.04]),
-      ([R04], [rendah], [cukup], [umum], [91], [prioritas tinggi], [0.22]),
-      ([R05], [rendah], [cukup], [menengah], [95], [prioritas tinggi], [0.22]),
-      ([R06], [rendah], [cukup], [langka], [95], [prioritas tinggi], [0.22]),
-      ([R07], [rendah], [baik], [umum], [79], [prioritas tinggi], [0.40]),
-      ([R08], [rendah], [baik], [menengah], [93], [prioritas tinggi], [0.40]),
-      ([R09], [rendah], [baik], [langka], [95], [prioritas tinggi], [0.40]),
-      ([R10], [sedang], [buruk], [umum], [71], [prioritas tinggi], [0.34]),
-      ([R11], [sedang], [buruk], [menengah], [85], [prioritas tinggi], [0.34]),
-      ([R12], [sedang], [buruk], [langka], [95], [prioritas tinggi], [0.34]),
-      ([R13], [sedang], [cukup], [umum], [59], [normal], [0.52]),
-      ([R14], [sedang], [cukup], [menengah], [73], [prioritas tinggi], [0.52]),
-      ([R15], [sedang], [cukup], [langka], [87], [prioritas tinggi], [0.52]),
-      ([R16], [sedang], [baik], [umum], [47], [normal], [0.70]),
-      ([R17], [sedang], [baik], [menengah], [61], [normal], [0.70]),
-      ([R18], [sedang], [baik], [langka], [75], [prioritas tinggi], [0.70]),
-      ([R19], [tinggi], [buruk], [umum], [39], [normal], [0.64]),
-      ([R20], [tinggi], [buruk], [menengah], [53], [normal], [0.64]),
-      ([R21], [tinggi], [buruk], [langka], [67], [normal], [0.64]),
-      ([R22], [tinggi], [cukup], [umum], [27], [terima otomatis], [0.82]),
-      ([R23], [tinggi], [cukup], [menengah], [41], [normal], [0.82]),
-      ([R24], [tinggi], [cukup], [langka], [55], [normal], [0.82]),
-      ([R25], [tinggi], [baik], [umum], [15], [terima otomatis], [1.00]),
-      ([R26], [tinggi], [baik], [menengah], [29], [terima otomatis], [1.00]),
-      ([R27], [tinggi], [baik], [langka], [43], [normal], [1.00]),
+      ([1], [R24], [tinggi/tinggi/rendah], [$-0{,}3686 + 0{,}3395x_1 + 0{,}4844x_2 + 0{,}6712x_3$], [2,9824], [0,0482]),
+      ([2], [R26], [tinggi/tinggi/tinggi], [$0{,}3267 + 0{,}3975x_1 + 0{,}0053x_2 + 0{,}1924x_3$], [2,0180], [0,1173]),
+      ([3], [R8], [rendah/tinggi/tinggi], [$-1{,}1787 - 0{,}2044x_1 + 2{,}8296x_2 - 0{,}7624x_3$], [1,1785], [0,2353]),
+      ([4], [R17], [sedang/tinggi/tinggi], [$0{,}5588 + 0{,}3110x_1 + 0{,}6858x_2 - 0{,}5346x_3$], [1,0536], [0,2585]),
+      ([5], [R4], [rendah/sedang/sedang], [$0{,}2310 + 0{,}8512x_1 + 0{,}0525x_2 - 0{,}3927x_3$], [0,8712], [0,2950]),
+      ([6], [R6], [rendah/tinggi/rendah], [$0{,}0530 - 0{,}2504x_1 + 0{,}1735x_2 - 0{,}8070x_3$], [0,8387], [0,3018]),
+      ([7], [R16], [sedang/tinggi/sedang], [$0{,}1802 - 0{,}0772x_1 + 0{,}2525x_2 - 0{,}6858x_3$], [0,6679], [0,3390]),
+      ([8], [R9], [sedang/rendah/rendah], [$-0{,}5270 + 0{,}0792x_1 + 1{,}1319x_2 - 0{,}1059x_3$], [0,6635], [0,3400]),
+      ([9], [R25], [tinggi/tinggi/sedang], [$0{,}8136 + 0{,}9537x_1 + 0{,}6644x_2 + 0{,}2478x_3$], [0,5043], [0,3765]),
+      ([10], [R7], [rendah/tinggi/sedang], [$-0{,}6976 - 0{,}2366x_1 + 0{,}8474x_2 - 0{,}3101x_3$], [0,4424], [0,3912]),
+      ([11], [R15], [sedang/tinggi/rendah], [$0{,}2556 - 0{,}7670x_1 + 0{,}2205x_2 - 0{,}7617x_3$], [0,4404], [0,3916]),
+      ([12], [R5], [rendah/sedang/tinggi], [$0{,}6805 + 0{,}3475x_1 + 0{,}2181x_2 - 0{,}5363x_3$], [0,3965], [0,4021]),
+      ([13], [R22], [tinggi/sedang/sedang], [$0{,}2164 + 0{,}5418x_1 + 0{,}1232x_2 + 0{,}5817x_3$], [0,2461], [0,4388]),
+      ([14], [R11], [sedang/rendah/tinggi], [$-0{,}4194 - 0{,}5306x_1 - 1{,}5087x_2 + 1{,}4422x_3$], [0,2303], [0,4427]),
+      ([15], [R2], [rendah/rendah/tinggi], [$0{,}6680 + 0{,}1230x_1 - 0{,}3227x_2 - 0{,}7436x_3$], [0,0485], [0,4879]),
+      ([16], [R14], [sedang/sedang/tinggi], [$0{,}2710 + 1{,}0247x_1 + 0{,}9686x_2 - 0{,}3320x_3$], [0,0386], [0,4903]),
+      ([17], [R21], [tinggi/sedang/rendah], [$0{,}0064 - 0{,}3377x_1 + 0{,}4453x_2 - 1{,}0492x_3$], [0,0326], [0,4918]),
+      ([18], [R10], [sedang/rendah/sedang], [$0{,}7298 + 0{,}5919x_1 - 0{,}1379x_2 - 0{,}8521x_3$], [0,0021], [0,4995]),
     ),
-    align: (center, center, center, center, center, center, center),
-    size: 9pt,
+    align: (center, center, left, left, right, right),
+    size: 8pt,
     inset-y: 2.2pt,
-    widths: (1.2cm, 3.0cm, 3.0cm, 3.0cm, 1.2cm, 3.0cm, 1.4cm),
+    widths: (1.1cm, 1.4cm, 3.6cm, 6.8cm, 1.6cm, 1.6cm),
   )),
   numbering: n => "A" + str(n),
   caption: [
-    Rule base Sugeno orde-nol. Zona triage: terima otomatis ($z_r <= 35$),
-    pemeriksaan biasa ($35 < z_r <= 70$), dan pemeriksaan prioritas tinggi ($z_r > 70$).
+    18 aturan terpilih TSK + AdaBoost.R2 terurut berdasarkan voting strength
+    $alpha = ln(1 / beta)$. Kolom galat memuat galat terbobot aturan pada
+    validation saat pemilihan.
   ],
   supplement: [Tabel],
 ) <tab:rules>

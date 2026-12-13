@@ -4,13 +4,13 @@
 
 #heading(numbering: none)[3.1 Gambaran Umum]
 
-Gambar 1 merangkum alur dari kurasi data hingga rancangan agregasi prediksi.
-P1 menentukan input visual yang tersedia. P2 membentuk split dan mengurangi
-redundansi data train. P3 memetakan citra ke skor delapan kelas. P4 dirancang
-untuk menggabungkan skor dalam satu burst. Kurasi dan routing sudah dijalankan.
-Stage 2 sedang dikerjakan dan hasilnya belum tersedia untuk dilaporkan.
-Kalibrasi serta agregasi Stage 3 belum dimulai. @tab:mapping merangkum
-keputusan desain beserta status hasilnya.
+Gambar 1 merangkum alur dari kurasi data hingga agregasi prediksi. P1
+menentukan input visual yang tersedia. P2 membentuk split dan mengurangi
+redundansi data train. P3 memetakan citra ke skor delapan kelas melalui tiga
+model. Pada P4, Stage 3 merata-ratakan probabilitas terkalibrasi ketiga model
+dalam satu burst, sedangkan pipeline reliabilitas fuzzy menambahkan fusi gamma berbasis
+margin dan bobot reliabilitas fuzzy untuk penggabungan serta skor triage.
+@tab:mapping merangkum keputusan desain beserta bukti terukurnya.
 
 #figure(
   block(width: 100%)[
@@ -33,14 +33,17 @@ keputusan desain beserta status hasilnya.
     ]
     #arrow
     #stage("P3 · Klasifikasi dua jalur")[
-      Satu backbone dan satu head delapan kelas memproses crop Path A
-      serta citra Path B. Logit adjustment menangani ketimpangan kelas
-      yang masih tersisa.
+      Tiga model dilatih pada manifest yang sama: XGBoost atas embedding
+      beku, ConvNeXt V2-Tiny, dan DINOv2-Base. Setiap model deep learning
+      memakai satu head delapan kelas untuk crop Path A dan citra Path B.
+      Logit adjustment menangani ketimpangan kelas yang masih tersisa.
     ]
     #arrow
     #stage("P4 · Kalibrasi dan agregasi burst")[
-      Rancangan mengalibrasi logit per jalur, lalu menggabungkannya
-      dengan bobot keandalan dan menghasilkan skor triage.
+      Probabilitas deep learning dikalibrasi per backbone. Stage 3
+      merata-ratakan probabilitas ketiga model. Pipeline reliabilitas fuzzy menggabungkan
+      fusi gamma berbasis margin dengan bobot reliabilitas fuzzy, lalu
+      menghasilkan skor triage per burst.
     ]
   ],
   caption: [
@@ -57,7 +60,7 @@ keputusan desain beserta status hasilnya.
       ([P-i], [*metadata*: burst, proksi lokasi], [0 kebocoran burst, 0 overlap train/val]),
       ([P-ii], [*deteksi*: dua jalur, ambang 0.15], [`wolf` 93.2→99.0%, `badger` 59.6→63.5%]),
       ([P-iii], [*redundansi*: water filling, train], [26,665→15,933, rasio 79.6→30.5]),
-      ([P-iv], [*keandalan*: Sugeno, triage], [rancangan ablasi (§4.3.4)]),
+      ([P-iv], [*keandalan*: TSK, triage], [dekomposisi gamma/fuzzy dan kualitas flag (§4.3.5–4.3.6)]),
     ),
     align: (left, left, left),
     size: 6.9pt,
@@ -67,7 +70,7 @@ keputusan desain beserta status hasilnya.
   caption: [
     Dari karakteristik data ke respons desain. Cakupan routing berasal dari
     snapshot hybrid Stage 1 sebelum pemulihan lanjutan (110,305 citra). Rasio train membandingkan populasi setelah filter
-    rescue dengan hasil pruning. P4 masih berupa rancangan.
+    rescue dengan hasil pruning.
   ],
   supplement: [Tabel],
 ) <tab:mapping>
@@ -167,12 +170,17 @@ tersisa setelah filter disebut $N_"eligible"$. Dengan rasio pengurangan $R = 0.4
 jumlah target yang dipertahankan adalah
 $N_"keep" = round((1-R) times N_"eligible")$. Pada manifest ini, 26,555 citra
 lolos filter dan targetnya 15,933. Kuota tersebut dibagi ke kelas dengan
-water filling bilangan bulat. Kelas di bawah kuota dipertahankan seluruhnya.
-Kuota kelas lalu dibagi ke burst dengan cara yang sama. Untuk `no_animals`,
-kuota dibagi 60/40 antara Path A (hard negative) dan Path B (tanpa deteksi).
-Pemilihan citra dalam tiap burst memakai `spread_top`: urutan dibagi menjadi
-blok yang sama banyaknya, lalu dipilih satu citra dengan confidence tertinggi
-dari tiap blok.
+water filling bilangan bulat, dengan sisa kuota setelah pembagian rata
+dialokasikan satu per satu kepada kelas berukuran terbesar menurut urutan
+ukuran dan nama kelompok. Kelas di bawah kuota dipertahankan seluruhnya,
+sehingga lima kelas dengan citra tersedikit (`wolf`, `lynx`, `badger`, `hare`,
+dan `boar`) tetap utuh. Kuota kelas lalu dibagi ke burst dengan cara yang
+sama. Untuk `no_animals`, kuota dibagi 60/40 antara Path A (hard negative) dan
+Path B (tanpa deteksi), dibatasi jumlah citra tersedia pada tiap jalur dengan
+sisa kuota dialihkan ke jalur yang masih memiliki citra. Pemilihan citra
+dalam tiap burst memakai `spread_top`: urutan dibagi menjadi blok yang sama
+banyaknya, lalu dipilih satu citra dengan `max_animal_conf` tertinggi dari
+tiap blok.
 
 #figure(
   block(
@@ -222,23 +230,23 @@ training dan validation. Auditnya dilaporkan pada Bagian 4.3.1.
 
 #heading(numbering: none)[3.4 P3: Klasifikasi dua jalur]
 
-Rancangan P3 menggunakan satu model klasifikasi untuk Path A dan Path B. Model
-terpisah per jalur tidak direncanakan karena subset tanpa box hanya memuat lima
-citra `lynx` dan 16 citra `wolf`. Jumlah itu terlalu sedikit untuk melatih
-model jalur rescue secara terpisah. Dengan satu head, kedua jalur memprediksi
-delapan kelas yang sama. Dua backbone yang direncanakan untuk dibandingkan
-adalah ConvNeXt V2-Tiny @convnextv2 dan DINOv2-Base @dinov2, masing-masing
-dengan head linear dan input $384 times 384$.
+P3 melatih tiga model pada manifest yang sama. Setiap model deep learning
+menggunakan satu head delapan kelas untuk Path A dan Path B. Subset tanpa box
+hanya memuat lima citra `lynx` dan 16 citra `wolf`, jumlah yang terlalu sedikit
+untuk melatih model jalur rescue secara terpisah. Kedua backbone yang
+dilatih adalah ConvNeXt V2-Tiny @convnextv2 dengan input $384 times 384$ dan
+DINOv2-Base @dinov2 dengan input $378 times 378$, masing-masing memakai head
+linear delapan kelas.
 
 Setelah pruning, rasio kelas terbesar terhadap terkecil pada train adalah
-30.5:1. Rancangan training menggunakan cross-entropy dengan logit adjustment
-@menon:
+30.5:1. Training model deep learning menggunakan cross-entropy dengan logit
+adjustment @menon:
 
 $ cal(L)_"LA"(y, z) = -log frac(exp(z_y + tau log pi_y), sum_(c=1)^8 exp(z_c + tau log pi_c)) $
 
 dengan $pi_c$ sebagai frekuensi kelas $c$ pada data training setelah pruning.
-Nilai $tau in [0.5, 1.0]$ akan dipilih menggunakan validation. Augmentasi
-dijalankan hanya pada train. Konfigurasi yang direncanakan dirangkum pada
+Nilai yang dipakai adalah $tau = 0.75$ untuk kedua backbone. Augmentasi
+dijalankan hanya pada train. Konfigurasinya dirangkum pada
 @tab:augmentation.
 
 #figure(
@@ -247,9 +255,9 @@ dijalankan hanya pada train. Konfigurasi yang direncanakan dirangkum pada
     (
       ([Flip horizontal], [0.50], [aktif], [aktif]),
       ([Kecerahan / kontras], [0.40], ([$plus.minus 0.15$]), ([$-0.05$ hingga $0.15$])),
-      ([Motion blur], [0.20/0.10], ([kernel 3]), ([radius 2–3])),
+      ([Blur bergantian], [0.20/0.10], ([motion, kernel 3]), ([defocus, radius 2–3])),
       ([Noise sensor], [0.15], ([ISO 0.005–0.02]), ([$sigma$ 0.04–0.07])),
-      ([Grayscale], [0.25], ([3-channel]), [tanpa perubahan]),
+      ([Grayscale], [0.25], ([3-channel]), ([0,25; nyaris tanpa perubahan visual])),
       ([Coarse dropout], [0.20/0.10], ([1–2 lubang]), [sama]),
     ),
     align: (left, center, center, center),
@@ -264,102 +272,75 @@ dijalankan hanya pada train. Konfigurasi yang direncanakan dirangkum pada
   supplement: [Tabel],
 ) <tab:augmentation>
 
-Pembanding non-deep yang direncanakan menggunakan embedding 768 dimensi dari
-backbone beku, digabung dengan sembilan fitur tabular hasil P1 dan preprocessing:
-indikator jalur, confidence deteksi maksimum, jumlah deteksi, rasio luas box,
-rasio aspek box, jarak box dari tepi citra, indikator inframerah, luminance
-rata-rata, dan ketajaman Laplacian. XGBoost @xgboost akan dilatih pada gabungan
-fitur tersebut dengan bobot kelas invers akar kuadrat. Backbone untuk embedding
-M1 belum ditetapkan. Karena itu, M1 hanya akan diperlakukan sebagai baseline
-non-deep. Perbandingan M1 dengan M2 tidak akan ditafsirkan sebagai ukuran efek
-fine-tuning sebelum backbone pembentuk embedding ditentukan.
+Pembanding non-deep M1 menggunakan embedding 768 dimensi dari DINOv2-Base
+beku, direduksi dengan PCA menjadi 128 komponen yang difit hanya pada data
+train, lalu digabung dengan sepuluh fitur tabular hasil P1 dan preprocessing:
+indikator jalur, confidence deteksi mentah dan efektif, rasio luas box, rasio
+aspek box, jarak box dari tepi citra, indikator inframerah, luminance rata-rata,
+ketajaman Laplacian, dan kontras lokal. XGBoost @xgboost dilatih pada gabungan
+fitur tersebut dengan bobot kelas invers akar kuadrat dan early stopping pada
+log-loss validation. M1 berfungsi sebagai baseline non-deep; perbandingan M1
+dengan model deep learning membaca gabungan efek fine-tuning, augmentasi, dan
+logit adjustment secara bersamaan.
 
 #heading(numbering: none)[3.5 P4: Kalibrasi dan Agregasi Burst]
 
-Dalam rancangan P4, keluaran tiap jalur akan dikalibrasi secara terpisah dengan
-skalar suhu yang di-fit pada validation @guo:
+*Kalibrasi probabilitas (Stage 3).* Keluaran kedua backbone deep learning
+dikalibrasi dengan temperature scaling @guo, dengan skalar suhu terpisah per
+backbone yang difit pada validation level frame melalui minimisasi
+negative log-likelihood:
 
-$ tilde(z)_t = frac(z_t, T_"path"), quad p_t = "softmax"(tilde(z)_t) $
+$ p_t = "softmax"(z_t / T_"backbone") $
 
-Sebagai pembanding, dua metode pooling akan digunakan. Uniform pooling
-merata-ratakan logit dalam satu burst, sedangkan confidence-weighted pooling
-menggunakan $w_t = max_c p_(t,c)$. Keduanya hanya mengandalkan confidence
-model dan tidak memasukkan mutu visual citra.
+Nilai terfit adalah $T = 1{,}9453$ untuk ConvNeXt V2-Tiny (M2a) dan
+$T = 2{,}0782$ untuk DINOv2-Base (M2b). Probabilitas XGBoost dinormalisasi
+ulang agar berjumlah satu. Stage 3 merata-ratakan ketiga probabilitas pada
+level frame, $p_"frame" = (p_"DL1" + p_"DL2" + p_"XGB") / 3$, lalu
+merata-ratakannya pada level burst. Prediksi burst adalah argmax dari
+rata-rata tersebut.
 
-Sugeno orde-nol @takagi akan diuji sebagai metode agregasi berbobot.
-Rancangannya memiliki tiga input dan tiga tingkat linguistik, sehingga
-menghasilkan 27 aturan. Dua input bersifat kontinu: keyakinan model $u_1$ (margin
-probabilitas terkalibrasi $p_((1)) - p_((2))$) dan mutu visual $u_2$ pada skala
-$0$–$100$. Skor $u_2$ direncanakan memakai confidence deteksi, rasio luas
-bounding box, mode warna, ketajaman lokal, dan kontras. Untuk Path B, confidence
-deteksi bernilai 0. Input ketiga, $u_3$, adalah kategori kelangkaan kelas yang
-diprediksi pada citra tersebut, berdasarkan distribusi anotasi awal: umum
-(`deer`, `no_animals`), menengah (`bear`, `boar`, `hare`), atau langka
-(`badger`, `lynx`, `wolf`). Kategori $u_3$ ditetapkan secara tegas. Sebaliknya,
-$u_1$ dan $u_2$ memiliki fungsi keanggotaan yang bertumpang tindih, sehingga
-satu citra dapat memiliki derajat keanggotaan pada beberapa tingkat sekaligus.
+*Skor reliabilitas TSK.* Sistem reliabilitas fuzzy menerima probabilitas hasil
+handoff Stage 3, dengan $p_"DL" = (p_"DL1" + p_"DL2") / 2$ sebagai keluarga
+model deep learning dan $p_"XGB"$ sebagai keluarga kedua. Setiap frame
+diringkas oleh tiga fitur: margin DL $x_1 = p_"DL"^((1)) - p_"DL"^((2))$,
+margin XGBoost $x_2$, dan similaritas kosinus $x_3$ antara kedua distribusi
+probabilitas. Ketiga fitur diskalakan min–maks dengan parameter yang difit
+hanya pada validation. Target pembelajaran pada validation adalah
+reliabilitas kontinu
 
-#block(breakable: false)[
-  Untuk $u_1$, keanggotaan rendah penuh hingga 0.40 dan nol pada 0.65. Tingkat
-  sedang membentang dari 0.45 hingga 0.85 dengan puncak pada 0.65. Tingkat
-  tinggi naik dari 0.70 hingga penuh pada 0.90. Untuk $u_2$, keanggotaan buruk
-  penuh hingga 30 dan nol pada 55. Tingkat cukup membentang dari 35 hingga 75
-  dengan puncak pada 55. Tingkat baik naik dari 60 hingga penuh pada 85.
-  Himpunan sedang pada $u_1$ dan cukup pada $u_2$ berbentuk segitiga. Himpunan
-  rendah dan tinggi pada $u_1$, serta buruk dan baik pada $u_2$, menggunakan
-  fungsi bahu di batas skala.
-]
+$ Y_i = frac(1, 2) ( bb(1)[hat(y)_"DL" = y_i] p_"DL"(y_i) + bb(1)[hat(y)_"XGB" = y_i] p_"XGB"(y_i) ) $
 
-$ mu_"trap"(x, a, b, c, d) = max(min(frac(x-a, b-a), 1, frac(d-x, d-c)), 0) $
+sehingga frame yang terprediksi benar dengan probabilitas kelas benar tinggi
+memperoleh target mendekati satu. Model TSK orde pertama @takagi memakai
+fungsi keanggotaan Gaussian dengan pusat 0,15/0,50/0,85 dan simpangan baku
+0,20 pada setiap fitur, membentuk $3^3 = 27$ aturan dengan konsekuen linear
+yang diestimasi melalui ridge regression ($lambda = 10^(-2)$) pada validation.
+Tiga varian agregasi aturan diuji mengikuti @wang2025: penjumlahan standar
+atas 27 aturan, bagging dengan 25 estimator, dan agregasi aturan
+AdaBoost.R2 yang memilih 18 dari 27 aturan dengan voting strength
+$alpha_r = ln(1 / beta_r)$. Keluaran model untuk setiap frame adalah bobot
+reliabilitas $w_t in [0, 1]$. Daftar aturan terpilih terdapat pada
+Lampiran A.
 
-Fungsi tersebut digunakan pada bagian transisi linear. Shoulder diperpanjang
-hingga batas skala masing-masing input.
+*Fusi frame, pooling burst, dan triage.* Baseline reliabilitas menggabungkan kedua
+keluarga model dengan bobot seimbang pada setiap frame dan merata-ratakan
+frame dalam burst secara uniform. Varian fuzzy menggabungkan probabilitas
+dengan fusi gamma berbasis margin,
 
-Tumpang tindih ini penting karena keandalan visual merupakan skor heuristik.
-Jika digunakan ambang keras, perubahan kecil pada ketajaman dapat
-memindahkan citra ke aturan lain dan mengubah bobotnya secara tiba-tiba. Aturan
-$r$ dengan himpunan anteseden $A_i, B_j, C_k$ aktif dengan kekuatan
+$ gamma_t = frac(x_(t,1), x_(t,1) + x_(t,2)), quad p_"fused,t" = gamma_t p_"DL,t" + (1 - gamma_t) p_"XGB,t" $
 
-$ alpha_r = min(mu_(A_i)(u_1), mu_(B_j)(u_2), mu_(C_k)(u_3)) $
+lalu merata-ratakan frame dengan bobot reliabilitas (lantai 0,05):
 
-Kekuatan tiap aturan dihitung dengan operator minimum. Skor triage dan bobot
-citra lalu dihitung sebagai rata-rata berbobot dari konsekuen aturan. Nilai
-awal konsekuen diturunkan dari dua fungsi monoton berikut:
+$ p_"seq" = frac(sum_t w_t p_"fused,t", sum_t w_t) $
 
-$ c_(i j k) = "clip"(15 + 32(2-i) + 12(2-j) + 14k, 10, 95) $
+Skor triage burst adalah $s_B = 100 (1 - overline(w)_B)$, dengan
+$overline(w)_B$ rata-rata bobot reliabilitas frame dalam burst; pada
+baseline, peran $overline(w)_B$ dimainkan rata-rata probabilitas maksimum
+frame. Ambang 30 dan 65
+memetakan skor menjadi tiga status: diterima otomatis (*AUTO_ACCEPT*),
+peninjauan standar (*STANDARD_REVIEW*), dan peninjauan kritis
+(*CRITICAL_REVIEW*).
 
-$ omega_(i j) = 0.04 + 0.30 i + 0.18 j $
-
-Koefisien tersebut merupakan parameter rancangan awal. Optimasi pada validation
-belum dilakukan. Rumus untuk menggabungkan fitur menjadi skor mutu visual $u_2$
-juga belum ditetapkan, sehingga P4 belum dapat direproduksi atau dijalankan.
-
-Tiga aturan memperlihatkan pembagian peran tersebut. R25 (confidence tinggi,
-kualitas baik, spesies umum) menghasilkan skor triage terendah, yaitu 15, dan
-bobot citra penuh. Pada R27, bobot tetap 1.00, tetapi skornya naik menjadi 43
-karena spesiesnya langka. R19 memberi skor sedang, 39, pada spesies umum,
-namun bobot citra turun menjadi 0.64 karena kualitasnya rendah.
-Kelangkaan tidak memengaruhi bobot citra. Kualitas visual memengaruhi bobot
-sekaligus skor triage.
-
-Daftar lengkap 27 aturan terdapat pada Lampiran A.
-
-Bobot citra dan skor triage memiliki fungsi berbeda. Bobot $w_t$ hanya
-bergantung pada $u_1$ dan $u_2$, sedangkan skor triage
-$s_t = sum_r alpha_r c_r slash sum_r alpha_r$ menggunakan ketiga input.
-Bobot agregasi dihitung sebagai $w_t = sum_r alpha_r omega_r slash sum_r alpha_r$.
-Pemisahan ini mencegah satu citra buram yang salah diprediksi sebagai `wolf`
-mendominasi seluruh burst `deer` hanya karena spesies tersebut langka.
-Kelangkaan menaikkan prioritas pemeriksaan manusia melalui skor triage, bukan
-bobot agregasi. Zona operasional ditetapkan sebagai $s_t <= 35$ (terima
-otomatis), $35 < s_t <= 70$ (perlu pemeriksaan), dan $s_t > 70$ (perlu
-pemeriksaan prioritas tinggi).
-
-Skor triage memberi prioritas pemeriksaan untuk tiap citra. Prediksi burst
-dihitung sebagai rata-rata berbobot dari logit terkalibrasi:
-
-$ Z_"seq" = frac(sum_(t in S) w_t tilde(z)_t, sum_(t in S) w_t), quad hat(y)_"seq" = arg max_c Z_("seq",c) $
-
-Kedua jalur menghasilkan logit untuk delapan kelas yang sama. Karena itu,
-burst yang berisi citra Path A dan Path B dapat diagregasi tanpa langkah
-penyelarasan tambahan.
+Prediksi burst adalah argmax dari $p_"seq"$. Konfigurasi lengkap aturan,
+fungsi keanggotaan, dan parameter regularisasi mengikuti spesifikasi teknis
+pipeline reliabilitas fuzzy pada Lampiran A.

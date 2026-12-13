@@ -38,10 +38,11 @@ menentukan jalur input, bukan menentukan apakah citra perlu diklasifikasikan.
 dengan jumlah kejadian: sebagian kelas memiliki burst yang jauh lebih panjang
 daripada kelas lain.
 
-*(P-iv) Mutu citra dalam satu burst berbeda-beda.* Citra dari kejadian yang
-sama dapat memiliki tingkat ketajaman, noise inframerah, oklusi, dan exposure
-yang berbeda. Saat prediksi digabungkan, memberi bobot yang sama pada semua
-citra dapat membuat prediksi dari citra buram terlalu berpengaruh.
+*(P-iv) Tingkat keyakinan prediksi dalam satu burst berbeda-beda.* Citra dari
+kejadian yang sama dapat memiliki ketajaman, noise inframerah, oklusi, dan
+exposure yang berbeda. Keyakinan model dan kesepakatan antarvarian cenderung
+ikut berbeda pada citra yang sama. Penggabungan prediksi memerlukan bobot
+yang mewakili perbedaan tingkat keyakinan tersebut.
 
 Kondisi tersebut saling terkait. Pada sejumlah alur kamera jebak, detektor
 digunakan lebih dulu untuk mengambil crop satwa dan menyaring citra tanpa
@@ -68,16 +69,19 @@ utamanya adalah:
 - C3 — *Pruning untuk mengurangi redundansi.* Water filling membagi kuota
   bertahap ke kelas dan burst. Lima kelas dengan data paling sedikit
   dipertahankan utuh. Validation dan test tidak dipangkas.
-- C4 — *Agregasi yang mempertimbangkan keandalan citra.* Rancangan P4
-  menggabungkan logit terkalibrasi dengan bobot berdasarkan confidence model
-  dan mutu visual. Kelangkaan spesies digunakan untuk menentukan prioritas
-  pemeriksaan, bukan untuk memperbesar bobot prediksi.
+- C4 — *Agregasi burst dan skor reliabilitas.* Stage 3 merata-ratakan
+  probabilitas terkalibrasi dari tiga model dalam satu burst. Pipeline reliabilitas fuzzy
+  melatih sistem fuzzy TSK yang memprediksi tingkat reliabilitas setiap frame
+  dari margin kedua keluarga model dan kesepakatan di antara keduanya. Bobot
+  reliabilitas dipakai dalam penggabungan burst dan menghasilkan skor triage
+  sebagai dasar flag pemeriksaan kurator.
 
-C1–C3 sudah diterapkan pada data. Auditnya mencakup kebocoran burst, overlap
-klaster proksi lokasi, distribusi kelas, dan cakupan split. C4 masih berupa
-rancangan. Stage 2 sedang dikerjakan dan hasilnya belum tersedia untuk
-dilaporkan. Stage 3, yang mencakup kalibrasi dan agregasi, belum dimulai;
-efektivitas model maupun agregasi karena itu belum diketahui.
+Keputusan C1–C4 diterapkan pada data dan dievaluasi pada split yang sama.
+Audit kurasi mencakup kebocoran burst, overlap klaster proksi lokasi,
+distribusi kelas, dan cakupan split. Hasil klasifikasi Stage 3 dan hasil
+reliabilitas fuzzy dilaporkan pada Bagian 4.3: agregasi burst menghasilkan
+Macro-F1 0,9544 pada test, sedangkan flag reliabilitas menangkap 9 dari 15
+error uji dengan beban peninjauan kurator 4,8%.
 
 Bagian 2 membahas penelitian terkait. Bagian 3 menjelaskan kurasi, routing,
 dan protokol model. Bagian 4 melaporkan audit data serta status eksperimen.

@@ -80,6 +80,13 @@ sebagai dampak pruning saja.
   supplement: [Tabel],
 ) <tab:distribution>
 
+Pada level burst, test memuat 794 burst dengan 5.580 frame. Median jumlah
+frame per burst adalah 1: sebanyak 434 burst (54,7%) berisi satu frame,
+sedangkan burst terbesar berisi 522 frame (`no_animals_b02324`).
+Konsekuensinya, agregasi per burst terutama bekerja pada 360 burst
+multi-frame, dan kelas `hare` serta `wolf` masing-masing hanya memiliki
+4 burst uji.
+
 #heading(numbering: none)[4.1.1 Karakteristik Dataset]
 
 Sebelum pemodelan, arsip ini sudah menunjukkan pola yang memengaruhi desain
@@ -98,8 +105,7 @@ menggunakan burst hasil rekonstruksi sebagai unit split dan pruning.
 Resolusi dan mode warna juga beragam. Hash latar dikelompokkan menurut
 resolusi asal sebelum citra diubah ke $384 times 384$. Citra siang berupa RGB,
 sedangkan citra inframerah menyerupai grayscale dan memiliki pola noise
-berbeda. Augmentasi yang direncanakan menyesuaikan transformasi warna dengan
-mode citra. Path B memuat citra yang tetap tidak memiliki deteksi, sehingga
+berbeda. Augmentasi menyesuaikan transformasi warna dengan mode citra. Path B memuat citra yang tetap tidak memiliki deteksi, sehingga
 komposisi kelasnya mengikuti pola ketersediaan bounding box dan tidak merata
 di seluruh arsip.
 
@@ -128,60 +134,73 @@ Evaluasi dilakukan pada dua tingkat. Metrik citra-level dihitung dari prediksi
 tiap citra yang dipertahankan dan menggambarkan kinerja model klasifikasi.
 Metrik burst-level menggabungkan prediksi dalam satu burst sesuai Bagian 3.5
 dan menggambarkan kinerja keputusan per kejadian. Karena unit evaluasinya
-berbeda, skor kedua tingkat tidak dibandingkan sebagai perubahan langsung.
-Perbandingan pengaruh aturan agregasi dilakukan berpasangan pada burst yang
-sama, seperti dijelaskan pada Bagian 4.3.4.
+berbeda, skor kedua tingkat dilaporkan sebagai ukuran terpisah. Perbandingan
+pengaruh aturan agregasi dilakukan berpasangan pada burst yang sama, seperti
+dijelaskan pada Bagian 4.3.4.
 
-*Model.* @tab:matrix merangkum konfigurasi yang direncanakan. M1 menjadi
-pembanding non-deep. M2a dan M2b membandingkan dua backbone yang di-fine-tune.
-Perbandingan ini menilai pilihan model, bukan mengisolasi dampak fine-tuning.
-Backbone untuk embedding beku M1 belum ditentukan (Bagian 3.4). M3a dan M3b
-dirancang memakai model klasifikasi yang sama dan hanya berbeda pada aturan
-agregasi, agar perbandingan pada Bagian 4.3.4 bersifat berpasangan.
+Metrik probabilitas memakai expected calibration error (ECE) dengan 10 bin
+lebar sama atas confidence burst dan Brier score multiclass. Recall kelas
+langka adalah rata-rata recall empat kelas (`wolf`, `lynx`, `badger`, `hare`).
+Kualitas flag triage diukur dengan proporsi error tertangkap pada ambang
+operasi, presisi antrean (proporsi burst ter-flag yang memang salah), beban
+peninjauan (proporsi burst yang ditinjau), dan luas di bawah kurva
+receiver operating characteristic untuk deteksi error. Varian terpilih pada
+pipeline reliabilitas dipilih dengan Macro-F1 tertinggi dan ECE terendah sebagai
+tie-breaker; pemilihan ini bersifat post-hoc pada test dan dicatat pada
+Bagian 4.5.
+
+*Model.* @tab:matrix merangkum konfigurasi yang dijalankan. M1 menjadi
+pembanding non-deep. M2a dan M2b adalah dua backbone deep learning yang
+dilatih pada manifest yang sama dan dipakai bersama pada Stage 3. Pipeline
+Pipeline reliabilitas membandingkan empat pendamping hilir pada probabilitas yang sama:
+baseline uniform, dekomposisi fusi gamma tanpa bobot fuzzy, dan tiga varian
+pembobotan TSK.
 
 #figure(
   t3(
     ([ID], [Konfigurasi], [Tujuan]),
     (
-      ([M1], [embedding beku, XGBoost], [baseline non-deep]),
-      ([M2a], [ConvNeXt V2-Tiny, dua jalur], [fine-tuning]),
-      ([M2b], [DINOv2-Base, dua jalur], [backbone self-supervised]),
-      ([M3a], [M2 + kalibrasi + pooling], [baseline agregasi]),
-      ([M3b], [M2 + kalibrasi + Sugeno], [bobot berbasis keandalan]),
+      ([M1], [embedding DINOv2 beku + PCA, XGBoost], [baseline non-deep]),
+      ([M2a], [ConvNeXt V2-Tiny, dua jalur], [model deep learning 1]),
+      ([M2b], [DINOv2-Base, dua jalur], [model deep learning 2]),
+      ([Stage 3], [kalibrasi per backbone + perataan tiga model], [agregasi burst sederhana]),
+      ([Reliabilitas], [fusi gamma + bobot reliabilitas TSK + triage], [skor reliabilitas dan flag]),
     ),
     align: (left, left, left),
     size: 7.4pt,
     widths: (0.7cm, 1.3fr, 1fr),
   ),
   caption: [
-    Rancangan eksperimen. Semua konfigurasi M2 menggunakan logit adjustment.
-M3a dan M3b memakai bobot model yang sama. Keduanya hanya berbeda pada aturan
-agregasi.
+    Konfigurasi yang dijalankan. Semua konfigurasi M2 menggunakan logit
+    adjustment. Stage 3 dan pipeline reliabilitas memakai probabilitas model yang sama; keduanya
+    berbeda pada cara probabilitas digabungkan dalam satu burst.
   ],
   supplement: [Tabel],
 ) <tab:matrix>
 
-Rencana eksperimen menetapkan seed 42, konfigurasi augmentasi yang sama
-(@tab:augmentation), dan satu manifest split untuk semua model. Skalar suhu
-serta eksponen logit adjustment akan dipilih pada validation. Test baru
-digunakan setelah keputusan model dan parameter ditetapkan.
+Eksperimen Stage 2 memakai seed 42 dan konfigurasi pada
+`configs/stage2_v1.yaml`; tahap agregasi memakai seed 5054251004. Augmentasi
+(@tab:augmentation) dan satu manifest split berlaku sama untuk semua model.
+Skalar suhu difit pada validation; eksponen logit adjustment ditetapkan pada
+0,75. Pemilihan varian reliabilitas dan analisis sensitivitas ambang dilaporkan sebagai
+analisis post-hoc pada test (Bagian 4.5).
 
 *Preprocessing.* Kode preprocessing dirancang menghasilkan citra RGB
 $384 times 384$ dalam 13 shard WebDataset, sidecar JSON, dan `index.parquet`
-berisi shard, key, split, rute, serta fitur ROI. Sembilan fitur tabular akan
-digabungkan dengan embedding untuk M1. M1 dan model deep learning direncanakan
-menerima citra yang sama, tetapi perbandingan ini tidak mengisolasi satu faktor:
-M1 memakai XGBoost, sedangkan M2 memakai head neural. Kode materialisasi sudah
-tersedia. Manifest final telah diperiksa: semua kelas tersedia pada validation,
+berisi shard, key, split, rute, serta fitur ROI. Sepuluh fitur tabular
+digabungkan dengan embedding untuk M1. M1 dan model deep learning menerima
+citra yang sama, dengan perbandingan yang membaca efek fine-tuning,
+augmentasi, dan logit adjustment secara bersamaan: M1 memakai XGBoost,
+sedangkan M2 memakai head neural. Kode materialisasi sudah tersedia. Manifest final telah diperiksa: semua kelas tersedia pada validation,
 tidak ada burst yang melintasi split, dan tidak ada overlap klaster proksi
 lokasi antara training dan validation.
 
 #heading(numbering: none)[4.3 Hasil dan Status Eksperimen]
 
-Hasil yang dapat dilaporkan saat ini berasal dari audit routing dan manifest.
-Stage 2 masih dikerjakan dan hasil model belum tersedia di naskah ini. Kalibrasi
-serta agregasi burst pada Stage 3 belum dimulai. Tabel eksperimen yang belum
-memiliki hasil tetap memuat tanda em dash.
+Bagian ini melaporkan audit data, kinerja klasifikasi ketiga model,
+agregasi burst Stage 3, dan hasil skor reliabilitas fuzzy. Angka Stage 2
+merujuk pada artefak metrik per model; angka agregasi merujuk pada hasil
+evaluasi Stage 3 dan pipeline reliabilitas pada split test yang sama (794 burst, 5.580 frame).
 
 #heading(numbering: none)[4.3.1 Audit Kurasi]
 
@@ -223,23 +242,22 @@ semua 110 crop yang dikeluarkan merupakan false positive.
 
 #heading(numbering: none)[4.3.3 Klasifikasi]
 
-Hasil M1–M2 belum tersedia untuk dilaporkan. @tab:classification disiapkan untuk
-melaporkan macro F1 dan balanced accuracy pada validation, serta recall untuk
-empat kelas ekor yang disorot.
-M2a dan M2b membandingkan backbone ConvNeXt V2-Tiny dan DINOv2-Base dengan
-kurasi yang sama. M1 menjadi baseline non-deep, tetapi backbone embeddingnya
-belum ditentukan. Karena itu, perbandingan M1 dengan M2 tidak mengisolasi
-dampak fine-tuning. Recall `wolf`, `lynx`, `badger`, dan `hare` akan
-menunjukkan kinerja kelas yang jarang. Saat hasil lengkap tersedia, recall
-untuk delapan kelas tetap perlu dilaporkan.
+@tab:classification melaporkan kinerja frame-level pada validation, yaitu
+split yang memisahkan klaster proksi lokasi dari training. M2b mencapai
+Macro-F1 tertinggi pada validation (0,9494), diikuti M2a (0,8804) dan M1
+(0,8133). Recall kelas langka terendah pada validation terjadi pada `wolf`
+untuk M1 (0,7143); ketiga model memiliki recall `lynx` yang sama (0,9216).
+Kesenjangan terbesar pada validation terjadi pada `bear`: recallnya 0,3726
+pada M1, 0,5000 pada M2a, dan 0,7163 pada M2b. Pola ini menunjukkan
+kesulitan generalisasi ke klaster proksi lokasi baru terutama pada `bear`.
 
 #figure(
   t3(
     ([Model], [Macro F1], [Balanced accuracy], [`wolf`], [`lynx`], [`badger`], [`hare`]),
     (
-      ([M1], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd]),
-      ([M2a], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd]),
-      ([M2b], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd], [#tbd]),
+      ([M1], [0,8133], [0,8638], [0,7143], [0,9216], [0,9318], [0,9770]),
+      ([M2a], [0,8804], [0,9025], [0,9143], [0,9216], [0,9545], [0,9539]),
+      ([M2b], [0,9494], [0,9401], [0,9429], [0,9216], [0,9886], [0,9631]),
     ),
     size: 7.6pt,
     align: (left, center, center, center, center, center, center),
@@ -252,84 +270,210 @@ untuk delapan kelas tetap perlu dilaporkan.
   supplement: [Tabel],
 ) <tab:classification>
 
+Pada test, Macro-F1 frame-level adalah 0,8596 untuk M1, 0,8751 untuk M2a, dan
+0,8540 untuk M2b, dengan balanced accuracy berturut-turut 0,9078, 0,9351, dan
+0,9136. Recall `bear` pada test naik menjadi 0,9363 (M1), 0,9346 (M2a), dan
+0,7827 (M2b). Perbedaan peringkat antar-split pada `bear` memperlihatkan
+peran pemisahan klaster proksi lokasi pada validation: validation mengukur
+generalisasi ke latar baru, sedangkan test mengukur kinerja pada burst baru
+yang dapat berasal dari klaster proksi lokasi yang sama dengan training.
+
 #heading(numbering: none)[4.3.4 Agregasi Burst]
 
-@tab:aggregation disiapkan untuk membandingkan uniform pooling,
-confidence-weighted pooling, dan rule base Sugeno dengan model serta logit
-terkalibrasi yang sama. Perbandingan ini akan menguji apakah sinyal mutu visual
-menambah manfaat di luar confidence model. Metrik citra-level dilaporkan
-terpisah, sebab unitnya berbeda dari metrik burst-level.
-
-Ketiga metode memakai model, logit, dan skalar suhu yang sama. Setiap burst
-pada test diproses dengan ketiga aturan agregasi, sehingga perbandingan
-antaraturan berpasangan pada kumpulan kejadian dan panjang burst yang sama.
-Hasil prediksi citra tunggal dicantumkan sebagai konteks, bukan sebagai
-pembanding langsung terhadap skor burst-level.
+@tab:aggregation melaporkan agregasi Stage 3 pada test. Perataan probabilitas
+tiga model pada level frame menghasilkan Macro-F1 0,8845. Perataan yang sama
+pada level burst menghasilkan Macro-F1 0,9544, recall kelas langka 0,9907,
+dan Brier 0,0361. Setiap model tunggal pada level burst berada pada kisaran
+Macro-F1 0,9378–0,9432, sehingga penggabungan ketiga model pada level burst
+memberikan Macro-F1 tertinggi di antara konfigurasi Stage 3. Baris frame
+pada tabel melaporkan unit citra sebagai konteks level unit.
 
 #figure(
   t3(
-    ([Metode], [Macro F1], [Balanced accuracy], [Unit]),
+    ([Metode], [Macro F1], [Rare recall], [Brier], [Unit]),
     (
-      ([Citra tunggal], [#tbd], [#tbd], [Citra]),
-      ([Uniform pooling], [#tbd], [#tbd], [Burst]),
-      ([Confidence-weighted], [#tbd], [#tbd], [Burst]),
-      ([Sugeno, 27 aturan], [#tbd], [#tbd], [Burst]),
+      ([M2a (DL1) saja, terkalibrasi], [0,9378], [0,9722], [0,0581], [Burst]),
+      ([M2b (DL2) saja, terkalibrasi], [0,9420], [0,9815], [0,0516], [Burst]),
+      ([XGBoost saja], [0,9432], [0,9514], [0,0373], [Burst]),
+      ([DL1 + DL2], [0,9494], [0,9815], [0,0456], [Burst]),
+      ([Frame pooled, tiga model], [0,8845], [0,9850], [0,2256], [Frame]),
+      ([*Stage 3 final, burst pooled*], [*0,9544*], [*0,9907*], [*0,0361*], [Burst]),
     ),
     size: 7.6pt,
-    align: (left, center, center, center),
-    widths: (1.5fr, 0.8fr, 0.8fr, 0.9fr),
+    align: (left, center, center, center, center),
+    widths: (1.5fr, 0.8fr, 0.8fr, 0.7fr, 0.7fr),
   ),
   caption: [
-    Hasil pada test untuk model klasifikasi terpilih. Baris citra tunggal
-    melaporkan metrik citra-level, sedangkan tiga baris lainnya melaporkan metrik
-    burst-level. Perbandingan langsung hanya dilakukan di antara metode
-    agregasi, dengan model dan skalar suhu yang sama.
+    Ablasi agregasi Stage 3 pada test. Semua baris burst memakai skalar suhu
+    yang sama. Perbandingan dampak agregasi dibaca pada baris frame pooled
+    terhadap baris final dengan unit yang berbeda dinyatakan secara eksplisit.
   ],
   supplement: [Tabel],
 ) <tab:aggregation>
 
-#heading(numbering: none)[4.3.5 Ablasi]
+@fig:perclass menunjukkan F1 per kelas untuk Stage 3 final dan pipeline reliabilitas.
+Selisih per kelas berukuran kecil dan tersebar pada kedua arah. Kelas `hare`
+dan `wolf` memperoleh F1 0,8889 pada kedua pipeline dengan dukungan
+masing-masing 4 burst uji, sehingga satu burst setara 25 poin recall pada
+kelas tersebut.
 
-@tab:ablation merangkum dua ablasi model yang direncanakan: pruning dan logit
-adjustment. Ablasi pruning akan menyamakan jumlah citra train dan kuota tiap
-kelas agar yang dibandingkan adalah cara memilih citra dalam burst. Kedua
-ablasi memakai backbone, seed, dan split yang sama. Dampaknya dinilai dengan
-macro F1 validation. Perbandingan linkage dibahas
-sebagai diagnostik pengelompokan, bukan ablasi model. Uji average linkage pada
-0.25 dan complete linkage pada 0.10 mengubah metode sekaligus ambang, sehingga
-tidak mengisolasi pengaruh linkage. Jika pengaruh linkage hendak diukur,
-ambangnya perlu disamakan dan hasilnya dilaporkan sebagai jumlah klaster,
-cakupan kelas pada validation, serta kelayakan split. Hasil ablasi model belum
-tersedia.
+#figure(
+  image("../figures/fig3_per_class_f1.png", width: 100%),
+  caption: [
+    F1 per kelas pada test: Stage 3 final dibandingkan pipeline reliabilitas varian
+    terpilih. Dukungan per kelas dilaporkan pada Bagian 4.1.
+  ],
+  supplement: [Gambar],
+) <fig:perclass>
+
+#heading(numbering: none)[4.3.5 Kalibrasi dan Skor Reliabilitas Fuzzy]
+
+@tab:kkcal membandingkan pipeline hilir reliabilitas pada probabilitas dan burst yang
+sama. Keempat varian reliabilitas menghasilkan prediksi kelas yang identik pada test,
+dengan nol perbedaan prediksi antarvarian; perbedaan antarvarian terlihat
+pada kualitas probabilitas burst. Baris gamma uniform memisahkan peran
+fusi gamma dari peran bobot reliabilitas: penurunan ECE terbesar dari
+baseline terjadi pada langkah fusi gamma (0,0183 menjadi 0,0093), sedangkan
+bobot fuzzy mencapai Brier terendah (0,0308) dengan ECE 0,0122.
+
+Bootstrap berpasangan pada level burst (1.000x resample, seed 0) untuk
+pipeline lengkap AdaBoost.R2 terhadap baseline reliabilitas memberikan
+$Delta "ECE" = -0{,}0061$ dengan interval 95% $[-0{,}0119, -0{,}0003]$ dan
+$Delta "Brier" = -0{,}0031$ dengan interval 95% $[-0{,}0055, -0{,}0006]$.
+Kualitas skor reliabilitas terhadap target pada test adalah RMSE/MAE
+0,3154/0,1097 untuk TSK standar, 0,3154/0,1096 untuk bagging, dan
+0,3003/0,1606 untuk AdaBoost.R2.
 
 #figure(
   t3(
-    ([Ablasi], [Perbandingan], [Ukuran]),
+    ([Metode], [Macro F1], [Rare recall], [ECE], [Brier]),
     (
-      ([Pruning train], [acak per kelas vs water filling per burst (kuota sama)], [Macro F1 validation]),
-      ([Logit adjustment], [tanpa vs dengan], [Macro F1 validation]),
+      ([Baseline reliabilitas (0,5, uniform)], [0,9591], [1,0000], [0,0183], [0,0338]),
+      ([Fusi gamma, bobot uniform], [0,9591], [1,0000], [0,0093], [0,0311]),
+      ([TSK standar], [0,9591], [1,0000], [0,0128], [0,0315]),
+      ([TSK + bagging], [0,9591], [1,0000], [0,0128], [0,0315]),
+      ([*TSK + AdaBoost.R2*], [*0,9591*], [*1,0000*], [*0,0122*], [*0,0308*]),
     ),
-    align: (left, left, left),
     size: 7.6pt,
-    widths: (1.3fr, 1.5fr, 0.8fr),
+    align: (left, center, center, center, center),
+    widths: (1.6fr, 0.8fr, 0.9fr, 0.7fr, 0.7fr),
   ),
   caption: [
-    Ukuran evaluasi untuk ablasi model yang direncanakan. Hasil belum tersedia.
+    Kalibrasi pipeline reliabilitas pada test (794 burst). Baris fusi gamma tanpa bobot
+    fuzzy berfungsi sebagai dekomposisi atribusi penurunan ECE. Varian
+    terpilih menyediakan skor reliabilitas untuk flag pada Bagian 4.3.6.
   ],
   supplement: [Tabel],
-) <tab:ablation>
+) <tab:kkcal>
+
+#figure(
+  image("../figures/fig1_kk_calibration.png", width: 100%),
+  caption: [
+    ECE dan Brier keempat titik banding reliabilitas; nilai lebih rendah lebih baik.
+  ],
+  supplement: [Gambar],
+) <fig:kkcalibration>
+
+#heading(numbering: none)[4.3.6 Flag Triage]
+
+@tab:triage memuat status varian terpilih beserta error aktualnya. Flag pada
+ambang 30/65 menempatkan 38 burst (4,8%) ke antrean peninjauan dan menangkap
+9 dari 15 error (60%). Presisi antrean gabungan adalah 23,7%, sekitar
+12,5 kali base rate error 1,9%. Bucket *CRITICAL_REVIEW* saja menangkap
+4 dari 15 error dengan 10 peninjauan. Keempat varian reliabilitas menangkap jumlah
+error yang sama pada ambang yang sama, dengan beban peninjauan 3,5–5,7%
+bergantung varian; pada anggaran peninjauan tetap 25%, proporsi error
+tertangkap mencapai 0,8667 untuk semua varian.
+
+#figure(
+  t3(
+    ([Status], [Burst], [Error], [Error rate]),
+    (
+      ([*AUTO_ACCEPT*], [756], [6], [0,8%]),
+      ([*STANDARD_REVIEW*], [28], [5], [17,9%]),
+      ([*CRITICAL_REVIEW*], [10], [4], [40,0%]),
+    ),
+    size: 7.6pt,
+    align: (left, right, right, right),
+    widths: (1.5fr, 0.8fr, 0.8fr, 0.9fr),
+  ),
+  caption: [
+    Status triage varian terpilih pada ambang 30/65 dan error aktual pada test.
+  ],
+  supplement: [Tabel],
+) <tab:triage>
+
+Ambang confidence sederhana ($"conf" <= 0{,}8$) menangkap 9 error yang sama
+dengan 24 burst ditinjau dan presisi 0,375 pada test ini. Area di bawah kurva
+ranking $1 - "confidence"$ varian terpilih adalah 0,9111, dibandingkan 0,8778
+untuk skor triage fuzzy. Pemilihan sinyal untuk antrean kurator dengan
+demikian memperhitungkan keterbacaan skor reliabilitas, yang dibangun dari
+margin kedua keluarga model dan kesepakatan di antara keduanya, di samping
+angka penangkapan error.
+
+#figure(
+  image("../figures/fig4_triage_risk_coverage.png", width: 100%),
+  caption: [
+    Error tertangkap terhadap jumlah burst ditinjau untuk keempat varian reliabilitas.
+    Titik pada kurva varian terpilih menandai ambang operasi 30/65.
+  ],
+  supplement: [Gambar],
+) <fig:triagecurve>
+
+Sensitivitas ambang bawah pada skor varian terpilih menunjukkan tradeoff
+beban dan penangkapan: ambang 26 menangkap 10 dari 15 error dengan 41 burst
+ditinjau, ambang 40 menangkap 9 dari 15 error dengan 31 burst ditinjau.
+Simulasi oracle dengan koreksi sempurna atas burst ter-flag menaikkan
+Macro-F1 varian terpilih dari 0,9591 menjadi 0,9657; angka ini merupakan
+langit-langit dengan asumsi reviewer sempurna.
+
+#heading(numbering: none)[4.3.7 Uji Stres Degradasi DL]
+
+Uji stres menurunkan probabilitas DL pada fraksi frame terpilih (subset
+acak bersarang, seed 7) menjadi $0{,}15 p_"DL" + 0{,}85 "uniform"$, dengan
+probabilitas XGBoost dipertahankan. Fitur, fusi per frame, dan bobot fuzzy
+dihitung ulang dari probabilitas terkorupsi memakai model yang sama.
+Macro-F1 dipertahankan pada kisaran 0,9565–0,9575 untuk semua varian pada
+semua tingkat korup, dengan jumlah error 15, 16, 16, dan 14 pada korup
+0%, 20%, 40%, dan 60%. ECE baseline naik menjadi 0,0835, 0,1548, dan 0,2263
+pada korup 20%, 40%, dan 60%, sedangkan varian TSK berada pada kisaran
+0,0251–0,0269, 0,0412–0,0459, dan 0,0577–0,0641. Pada korup 60%, Brier
+baseline mencapai 0,1149 dan varian TSK berada sekitar 0,039. Mekanisme
+gamma menggeser bobot fusi ke XGBoost ketika margin DL runtuh, dan bobot
+reliabilitas menjaga kualitas probabilitas pada kondisi tersebut.
 
 #heading(numbering: none)[4.4 Pembahasan]
 
-Temuan yang sudah diperoleh berkaitan dengan kurasi dan routing. Filter rescue
-membuang 110 crop satwa dengan confidence deteksi rendah. Pruning mengurangi
-10,622 citra training dari kelas `bear`, `deer`, dan `no_animals`. Routing
-menentukan apakah model menerima crop atau citra utuh. Dalam burst panjang,
-pemilihan menyebar ke beberapa rentang urutan, tetapi audit ini belum mengukur
-berapa banyak redundansi yang benar-benar dihilangkan. Hanya lima citra `lynx`
-dan 16 citra `wolf` yang tidak memiliki box. Jumlah itu menjadi alasan untuk
-memakai satu head bagi kedua jalur, tetapi manfaat rancangan tersebut belum
-diketahui. Hasil ablasi model pada Bagian 4.3.5 juga belum tersedia.
+Kurasi dan routing membentuk dasar kinerja klasifikasi pada Bagian 4.3.3.
+Filter rescue membuang 110 crop satwa dengan confidence deteksi rendah.
+Pruning mengurangi 10.622 citra training dari kelas `bear`, `deer`, dan
+`no_animals` dengan pemilihan yang menyebar ke beberapa rentang urutan dalam
+burst panjang. Routing menentukan apakah model menerima crop atau citra
+utuh, dengan satu head dipakai bersama oleh kedua jalur. Recall `wolf` dan
+`lynx` pada validation memperlihatkan kemampuan head bersama tersebut pada
+kelas dengan citra tanpa box yang sangat sedikit.
+
+Kinerja klasifikasi menunjukkan sensitivitas terhadap pemisahan split.
+Recall `bear` pada validation yang memisahkan klaster proksi lokasi jauh
+lebih rendah daripada pada test (Bagian 4.3.3), sedangkan Macro-F1 keseluruhan
+pada test berada pada kisaran yang lebih sempit antarmodel. Agregasi burst
+Stage 3 menaikkan Macro-F1 dari level frame ke level burst dan memberikan
+Brier terendah di antara konfigurasi Stage 3. Satu burst ekstrem,
+`no_animals_b02324` dengan 522 frame, terprediksi sebagai `badger` pada level
+frame oleh ketiga model; tanpa burst ini Macro-F1 frame pooled naik dari
+0,8845 menjadi 0,9783, sedangkan Macro-F1 burst bergerak dari 0,9544 menjadi
+0,9569. Keputusan per burst dengan demikian jauh lebih stabil terhadap
+burst ekstrem daripada metrik per frame.
+
+Pipeline reliabilitas fuzzy menghasilkan skor reliabilitas yang memandu antrean kurator.
+Flag menangkap 60% error uji dengan meninjau 4,8% burst, dengan bucket
+peninjauan kritis memperkaya error sekitar 21 kali base rate. Dekomposisi
+pada Bagian 4.3.5 memisahkan peran fusi gamma dan bobot reliabilitas pada
+kalibrasi probabilitas, dan uji stres pada Bagian 4.3.7 memperlihatkan
+ketahanan kualitas probabilitas ketika margin DL menurun. Enam error tetap
+berada pada status diterima otomatis, termasuk burst ekstrem yang
+terprediksi `badger` dengan confidence tinggi. Ablasi pruning dan logit
+adjustment berada pada pekerjaan lanjutan (Bagian 6).
 
 #heading(numbering: none)[4.5 Ancaman terhadap Validitas]
 
@@ -362,19 +506,30 @@ yang citranya memiliki resolusi berbeda dikelompokkan secara terpisah dan dapat 
 split berbeda. Kedua jenis kesalahan mengubah derajat pemisahan lokasi.
 Arah dampaknya bergantung pada alokasi klaster.
 
-*Satu seed.* Rencana eksperimen menggunakan satu seed. Jika eksperimen
-dijalankan, variasi hasil antar-seed tidak dapat diukur dan selisih kecil pada
-fine-tuning perlu ditafsirkan dengan hati-hati. Perbandingan agregasi dirancang
-berpasangan dengan bobot model yang sama.
+*Satu seed dan satu split.* Pemodelan Stage 2 memakai satu seed dan satu
+split terkunci; tahap agregasi memakai seed tersendiri. Variasi hasil
+antar-seed dengan demikian tidak terukur, dan selisih kecil antarvarian
+perlu ditafsirkan dengan hati-hati. Perbandingan agregasi dilakukan
+berpasangan pada burst dan probabilitas yang sama.
 
-*Model pembanding beku.* Backbone untuk embedding M1 belum dipilih. Pilihan
-tersebut perlu ditetapkan sebelum hasil dibandingkan dengan M2. Tanpa backbone
-yang sama, perbandingan tidak mengisolasi dampak fine-tuning.
+*Seleksi post-hoc pada test.* Varian terpilih reliabilitas dipilih dengan ECE test
+sebagai tie-breaker, dan sensitivitas ambang triage dihitung pada skor test.
+Pemilihan operasional final untuk varian dan ambang perlu dilakukan pada
+validation sebelum penerapan.
 
-*Skor mutu visual.* P4 belum memiliki rumus untuk menggabungkan confidence
-deteksi, ukuran box, mode warna, ketajaman, dan kontras menjadi skor $u_2$.
-Sebelum rumus tersebut ditetapkan, agregasi Sugeno dan skor triage belum dapat
-direproduksi.
+*Atribusi kalibrasi.* Baseline reliabilitas memakai fusi berkobot seimbang tanpa
+gamma, sedangkan varian fuzzy memakai fusi gamma dan bobot reliabilitas.
+Baris dekomposisi fusi gamma tanpa bobot fuzzy pada Bagian 4.3.5 memisahkan
+kedua peran tersebut untuk kualitas probabilitas.
+
+*Ukuran bukti uji.* Test memuat 15 error pada pipeline reliabilitas dan 16 error pada
+Stage 3. Satu burst error setara sekitar 6,7 poin proporsi error tertangkap,
+dan kelas `hare` serta `wolf` masing-masing memiliki 4 burst uji. Perbedaan
+kecil antarvarian pada metrik flag bersifat indikatif.
+
+*Uji stres level probabilitas.* Uji stres pada Bagian 4.3.7 beroperasi pada
+probabilitas model. Efek degradasi piksel nyata seperti blur dan noise
+inframerah terhadap ketiga model belum diukur.
 
 *Batas burst.* Dataset tidak menyediakan timestamp atau ID sekuens kamera.
 `seq_idx` hanya menunjukkan urutan baris `dataset.json`, bukan urutan waktu

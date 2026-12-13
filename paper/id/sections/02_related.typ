@@ -68,19 +68,21 @@ tidak membedakan mutu sumber prediksi. Tanpa sinyal kualitas, citra tajam dan
 buram diperlakukan sama. Confidence saja juga tidak cukup: prediksi yang salah
 pada citra buram dapat memiliki confidence tinggi.
 
-Inferensi fuzzy menyediakan cara untuk memasukkan sinyal kualitas melalui
-aturan yang dapat dibaca. Sistem Takagi–Sugeno @takagi memetakan input ke
-himpunan linguistik, lalu menggabungkan keluaran aturan dengan rata-rata
-berbobot. Rule base tetap perlu ditentukan. Rancangan penelitian ini memakai
-dua fungsi monoton untuk menetapkan nilai awal konsekuen. Optimasi parameter
-pada validation belum dilakukan.
+Inferensi fuzzy menyediakan cara memetakan sinyal keyakinan model menjadi
+skor reliabilitas melalui aturan yang dapat dibaca. Sistem Takagi–Sugeno
+@takagi memetakan input ke himpunan linguistik, lalu menggabungkan keluaran
+aturan dengan rata-rata berbobot. Penelitian ini memakai sistem TSK orde
+pertama dengan tiga input, yaitu margin probabilitas model deep learning,
+margin probabilitas XGBoost, dan keselarasan distribusi keduanya. Konsekuen
+linear aturan dilatih dengan ridge regression pada validation. Penggabungan
+aturan mengikuti pendekatan ensemble Wang et al. @wang2025, yang memperlakukan
+aturan sebagai weak learner pada bagging dan AdaBoost.R2.
 
 Agregasi juga memerlukan probabilitas yang terkalibrasi. Guo et al. @guo
 menunjukkan bahwa neural network modern dapat menghasilkan probabilitas yang
 terlalu yakin, dan temperature scaling pada validation dapat memperbaikinya.
-Karena crop dan citra utuh memiliki karakteristik visual berbeda, penelitian
-ini akan menguji skalar suhu yang terpisah untuk tiap jalur. Dampaknya masih
-perlu diukur.
+Penelitian ini menerapkan skalar suhu terpisah untuk kedua backbone deep
+learning, masing-masing difit pada validation.
 
 Burst juga dapat diproses sebagai sekuens. Model recurrent atau berbasis
 attention dapat mempelajari cara menggabungkan citra. Namun, panjang burst
@@ -102,6 +104,7 @@ studi yang menguji kurasi grup, routing untuk citra tanpa box, dan agregasi
 burst berbobot keandalan pada arsip yang sama. Di antara studi yang dibahas,
 belum tampak perbandingan agregasi dengan pooling terkalibrasi pada split yang
 memisahkan burst dan klaster proksi lokasi. Penelitian ini merangkai keputusan
-desain tersebut dalam satu alur pengolahan data. Dampaknya terhadap kinerja
-klasifikasi dan agregasi belum diketahui karena eksperimen model belum
-dijalankan.
+desain tersebut dalam satu alur pengolahan data. Perbandingan berpasangan
+antara perataan sederhana dan pembobotan reliabilitas fuzzy pada probabilitas
+yang sama mengisi kesenjangan tersebut, termasuk pemisahan peran fusi gamma
+berbasis margin dari peran bobot reliabilitas.
