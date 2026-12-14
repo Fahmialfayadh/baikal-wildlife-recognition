@@ -332,12 +332,33 @@ interval bootstrap 95% $[-0{,}0013, +0{,}0135]$ yang mencakup nol.
 #heading(numbering: none)[4.3.5 Kalibrasi dan Skor Reliabilitas Fuzzy]
 
 @tab:kkcal membandingkan pipeline hilir reliabilitas pada probabilitas dan burst yang
-sama. Keempat varian reliabilitas menghasilkan prediksi kelas yang identik pada test,
+sama. Baseline reliabilitas mencapai Macro-F1 0,9591 dibandingkan 0,9544 pada
+Stage 3 final (@tab:aggregation) karena perataan diformulasikan per keluarga
+model ($0{,}5 p_"DL" + 0{,}5 p_"XGB"$, setara bobot efektif $0{,}25$ M2a,
+$0{,}25$ M2b, dan $0{,}50$ M1), bukan bobot merata per model tunggal. Keempat
+varian reliabilitas menghasilkan prediksi kelas yang identik pada test,
 dengan nol perbedaan prediksi antarvarian; perbedaan antarvarian terlihat
 pada kualitas probabilitas burst. Baris gamma uniform memisahkan peran
 fusi gamma dari peran bobot reliabilitas: penurunan ECE terbesar dari
 baseline terjadi pada langkah fusi gamma (0,0183 menjadi 0,0093), sedangkan
-bobot fuzzy mencapai Brier terendah (0,0308) dengan ECE 0,0122.
+bobot fuzzy mencapai Brier terendah (0,0308) dengan ECE 0,0122. Kesamaan label
+prediksi di antara varian TSK menunjukkan bahwa arah klasifikasi telah
+didominasi oleh fusi $gamma_t$, sementara keunggulan `TSK + AdaBoost.R2`
+terletak pada pengurangan kompleksitas basis aturan dari 27 menjadi 18 aturan
+aktif (reduksi 33,3%) dengan RMSE/MAE target terbaik pada seleksi varian.
+
+Analisis basis aturan terpilih pada Lampiran A memperjelas pola pembobotan
+reliabilitas tiap frame. Aturan dengan voting strength tertinggi adalah `R24`
+(tinggi/tinggi/rendah, $alpha = 2{,}9824$) dan `R26` (tinggi/tinggi/tinggi,
+$alpha = 2{,}0180$), menandakan reliabilitas tinggi ketika kedua keluarga model
+memiliki margin keputusan yang tegas. Aturan `R8` (rendah/tinggi/tinggi,
+$alpha = 1{,}1785$) memperoleh koefisien konsekuen besar pada margin XGBoost
+($+2{,}8296 x_2$), sehingga frame dengan margin visual DL rendah tetap dapat
+dipertahankan apabila sinyal metadata dan embedding beku dari XGBoost kuat.
+Sebaliknya, sembilan aturan yang tereliminasi oleh AdaBoost.R2, seperti `R0`
+(rendah/rendah/rendah) dan `R18`–`R20` (margin DL tinggi namun margin
+XGBoost rendah), merepresentasikan kondisi ambiguitas maupun konflik antarmodel
+yang ditekan bobotnya saat agregasi burst.
 
 Bootstrap berpasangan pada level burst (1.000x resample, seed 0) untuk
 pipeline lengkap AdaBoost.R2 terhadap baseline reliabilitas memberikan
@@ -415,11 +436,16 @@ Ambang confidence sederhana ($"conf" <= 0{,}8$) menangkap 9 error yang sama
 dengan 24 burst ditinjau dan presisi 0,375 pada test ini. Area di bawah kurva
 ranking $1 - "confidence"$ varian terpilih adalah 0,9111, dibandingkan 0,8778
 untuk skor triage fuzzy. Interval bootstrap 95% untuk selisih AUC tersebut
-adalah $[-0{,}0698, -0{,}0033]$, sepenuhnya di bawah nol. Pemilihan sinyal
-untuk antrean kurator dengan
-demikian memperhitungkan keterbacaan skor reliabilitas, yang dibangun dari
-margin kedua keluarga model dan kesepakatan di antara keduanya, di samping
-angka penangkapan error.
+adalah $[-0{,}0698, -0{,}0033]$, sepenuhnya di bawah nol. Perbedaan ini terjadi
+karena $1 - "confidence"$ mengukur ketidakyakinan langsung pada distribusi
+akhir gabungan, sedangkan skor triage fuzzy $s_B = 100(1 - overline(w)_B)$
+menangkap ketidaksepakatan struktural antara keluarga visual DL dan tabular
+XGBoost. Pemilihan sinyal untuk antrean kurator dengan demikian
+memperhitungkan keterbacaan aturan reliabilitas di samping angka penangkapan
+error. Sementara itu, enam error yang tetap lolos pada status *AUTO_ACCEPT*
+berasal dari kasus di mana kedua keluarga model sama-sama memberi confidence
+tinggi pada kelas yang keliru akibat kemiripan latar atau tekstur, sehingga
+margin $x_1, x_2$ dan keselarasan kosinus $x_3$ bernilai tinggi secara bersamaan.
 
 #figure(
   image("../figures/fig4_triage_risk_coverage.png", width: 100%),
@@ -445,12 +471,16 @@ probabilitas XGBoost dipertahankan. Fitur, fusi per frame, dan bobot fuzzy
 dihitung ulang dari probabilitas terkorupsi memakai model yang sama.
 Macro-F1 dipertahankan pada kisaran 0,9565–0,9575 untuk semua varian pada
 semua tingkat korup, dengan jumlah error 15, 16, 16, dan 14 pada korup
-0%, 20%, 40%, dan 60%. ECE baseline naik menjadi 0,0835, 0,1548, dan 0,2263
-pada korup 20%, 40%, dan 60%, sedangkan varian TSK berada pada kisaran
-0,0251–0,0269, 0,0412–0,0459, dan 0,0577–0,0641. Pada korup 60%, Brier
-baseline mencapai 0,1149 dan varian TSK berada sekitar 0,039. Mekanisme
-gamma menggeser bobot fusi ke XGBoost ketika margin DL runtuh, dan bobot
-reliabilitas menjaga kualitas probabilitas pada kondisi tersebut.
+0%, 20%, 40%, dan 60%. Stabilitas jumlah error tersebut didukung oleh kinerja
+tunggal M1 (XGBoost) yang sudah mencapai Macro-F1 burst 0,9432 (@tab:aggregation),
+sehingga pengalihan bobot otomatis ke XGBoost tidak menurunkan akurasi
+klasifikasi pada subset uji ini. Sebaliknya, pada kualitas probabilitas, ECE
+baseline naik menjadi 0,0835, 0,1548, dan 0,2263 pada korup 20%, 40%, dan 60%,
+sedangkan varian TSK berada pada kisaran 0,0251–0,0269, 0,0412–0,0459, dan
+0,0577–0,0641. Pada korup 60%, Brier baseline mencapai 0,1149 dan varian TSK
+berada sekitar 0,039. Mekanisme gamma menggeser bobot fusi ke XGBoost
+ketika margin DL runtuh, dan bobot reliabilitas menjaga kualitas
+probabilitas pada kondisi tersebut.
 
 #heading(numbering: none)[4.4 Pembahasan]
 
