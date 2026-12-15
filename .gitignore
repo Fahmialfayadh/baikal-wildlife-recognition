@@ -228,6 +228,7 @@ __marimo__/
 # Pipeline artifacts (large data lives on Drive, not in git)
 artifacts/
 data/preprocessed/
+models/
 *.npy
 *.tar
 !tests/fixtures/*.tar
