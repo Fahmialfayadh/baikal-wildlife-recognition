@@ -20,6 +20,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.data.geometry import Box  # noqa: E402
+from src.deploy.fuzzy_engine import FuzzyBundle, FuzzyBurstResult, load_fuzzy_bundle, run_fuzzy_inference  # noqa: E402
 from src.deploy.inference import BurstInferenceResult, predict_frames  # noqa: E402
 from src.deploy.model_loader import ModelBundle, load_model_bundle  # noqa: E402
 from src.deploy.preprocessing import draw_box_preview  # noqa: E402
@@ -41,10 +42,16 @@ SCIENTIFIC_NAMES: dict[str, str] = {
     "no_animals": "Background / Empty Frame",
 }
 
+MODEL_DISPLAY_NAMES: dict[str, str] = {
+    "M2a ConvNeXtV2": "ConvNeXtV2",
+    "M2b DINOv2": "DINOv2",
+    "M1 XGBoost": "XGBoost",
+}
+
 MODEL_SUBTITLES: dict[str, str] = {
-    "M2a ConvNeXtV2": "384x384 · Temp T=1.95",
-    "M2b DINOv2": "378x378 · Temp T=2.08",
-    "M1 XGBoost": "Frozen PCA-128 + 10 Tabular",
+    "M2a ConvNeXtV2": "Model Visual CNN - Input 384x384 - Kalibrasi suhu T=1.95",
+    "M2b DINOv2": "Model Visual Transformer - Input 378x378 - Kalibrasi suhu T=2.08",
+    "M1 XGBoost": "Model Tabular - 128 fitur visual PCA + 10 fitur kualitas foto",
 }
 
 MONOCHROME_CSS = """
@@ -539,13 +546,73 @@ button, input {
     flex-shrink: 0;
     margin-top: 0.1rem;
 }
+.triage-wrap {
+    background: #FAFAFA;
+    border: 1px solid #E4E4E7;
+    border-radius: 10px;
+    padding: 0.95rem 1.05rem;
+    margin-top: 0.65rem;
+    margin-bottom: 0.85rem;
+}
+.triage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.5rem;
+}
+.triage-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #09090B;
+}
+.triage-val {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #09090B;
+}
+.triage-track {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E4E4E7 0%, #E4E4E7 30%, #A1A1AA 30%, #A1A1AA 65%, #18181B 65%, #18181B 100%);
+    margin-bottom: 0.45rem;
+}
+.triage-marker {
+    position: absolute;
+    top: -4px;
+    width: 4px;
+    height: 18px;
+    background: #09090B;
+    border: 1.5px solid #FFFFFF;
+    border-radius: 2px;
+    transform: translateX(-50%);
+}
+.triage-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: #71717A;
+}
+.cmp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
+}
 </style>
 """
 
 
-@st.cache_resource(show_spinner="Memuat model Stage 2 & kalibrasi Stage 3...")
+@st.cache_resource(show_spinner="Memuat model klasifikasi & kalibrasi...")
 def get_model_bundle(lite_mode: bool) -> ModelBundle:
     return load_model_bundle(repo_root=REPO_ROOT, lite_mode=lite_mode)
+
+
+@st.cache_resource(show_spinner="Melatih TSK Fuzzy AdaBoost.R2 pada split Val...")
+def get_fuzzy_bundle() -> FuzzyBundle:
+    return load_fuzzy_bundle(repo_root=REPO_ROOT)
 
 
 def _format_species(name: str) -> str:
@@ -655,11 +722,12 @@ def _render_model_consensus_cards(result: BurstInferenceResult, bundle: ModelBun
         agrees = m_class == result.pred_class
         badge_cls = "model-badge model-badge-match" if agrees else "model-badge"
         badge_txt = "Sepakat" if agrees else "Berbeda"
-        sub = MODEL_SUBTITLES.get(m_name, "Stage 2 Model")
+        sub = MODEL_SUBTITLES.get(m_name, "Model Prediksi")
+        display_name = MODEL_DISPLAY_NAMES.get(m_name, m_name)
         cards_html.append(
             f'<div class="model-card">'
             f'<div class="model-card-header">'
-            f'<span class="model-card-name">{html.escape(m_name)}</span>'
+            f'<span class="model-card-name">{html.escape(display_name)}</span>'
             f'<span class="{badge_cls}">{badge_txt}</span>'
             f"</div>"
             f'<div class="model-card-sub">{html.escape(sub)}</div>'
@@ -674,16 +742,19 @@ def _build_export_payload(
     result: BurstInferenceResult,
     bundle: ModelBundle,
     elapsed_s: float,
+    fuzzy_res: FuzzyBurstResult | None = None,
 ) -> str:
-    payload = {
-        "pred_class": result.pred_class,
-        "confidence": round(result.confidence, 6),
-        "status": result.status,
-        "is_rare_species": result.is_rare_species,
+    active_probs = fuzzy_res.burst_probs if fuzzy_res is not None else result.burst_probs
+    payload: dict[str, object] = {
+        "mode": "tsk_fuzzy_adaboost" if fuzzy_res is not None else "simple_average",
+        "pred_class": fuzzy_res.pred_class if fuzzy_res is not None else result.pred_class,
+        "confidence": round(fuzzy_res.confidence if fuzzy_res is not None else result.confidence, 6),
+        "status": fuzzy_res.triage_status if fuzzy_res is not None else result.status,
+        "is_rare_species": fuzzy_res.is_rare_species if fuzzy_res is not None else result.is_rare_species,
         "models_agree": result.models_agree,
         "elapsed_seconds": round(elapsed_s, 3),
         "class_probabilities": {
-            cname: round(float(result.burst_probs[i]), 6)
+            cname: round(float(active_probs[i]), 6)
             for i, cname in enumerate(bundle.classes)
         },
         "frames": [
@@ -691,45 +762,155 @@ def _build_export_payload(
                 "filename": f.filename,
                 "route": f.preprocessed.route,
                 "is_ir_grayscale": f.preprocessed.quality.is_ir_grayscale,
-                "pred_class": f.pred_class,
-                "confidence": round(f.confidence, 6),
+                "pred_class": fuzzy_res.frames[idx].pred_class if fuzzy_res is not None else f.pred_class,
+                "confidence": round(fuzzy_res.frames[idx].confidence if fuzzy_res is not None else f.confidence, 6),
+                **({"w_fuzzy": round(fuzzy_res.frames[idx].w_fuzzy, 6)} if fuzzy_res is not None else {}),
             }
-            for f in result.frames
+            for idx, f in enumerate(result.frames)
         ],
     }
+    if fuzzy_res is not None:
+        payload["fuzzy_triage"] = {
+            "mean_reliability_w": round(fuzzy_res.mean_reliability, 6),
+            "triage_score": round(fuzzy_res.triage_score, 2),
+            "triage_status": fuzzy_res.triage_status,
+        }
     return json.dumps(payload, indent=2)
+
+
+def _format_triage_status(status: str) -> str:
+    mapping = {
+        "AUTO_ACCEPT": "Auto-Accept",
+        "STANDARD_REVIEW": "Standard Review",
+        "CRITICAL_REVIEW": "Critical Review",
+    }
+    return mapping.get(status, status)
+
+
+def _render_fuzzy_tab(
+    stage3_res: BurstInferenceResult,
+    fuzzy_res: FuzzyBurstResult,
+) -> None:
+    mean_x1 = float(np.mean([f.margin_dl for f in fuzzy_res.frames]))
+    mean_x2 = float(np.mean([f.margin_xgb for f in fuzzy_res.frames]))
+    mean_x3 = float(np.mean([f.cosine_sim for f in fuzzy_res.frames]))
+
+    st.markdown('<div class="panel-kicker">3 Fitur Input TSK &amp; Bobot Reliabilitas</div>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="tele-grid">
+            <div class="tele-tile">
+                <div class="tele-k">Margin DL (x1)</div>
+                <div class="tele-v">{mean_x1:.3f}</div>
+            </div>
+            <div class="tele-tile">
+                <div class="tele-k">Margin XGB (x2)</div>
+                <div class="tele-v">{mean_x2:.3f}</div>
+            </div>
+            <div class="tele-tile">
+                <div class="tele-k">Cosine Sim (x3)</div>
+                <div class="tele-v">{mean_x3:.3f}</div>
+            </div>
+            <div class="tele-tile">
+                <div class="tele-k">Reliabilitas (w̄)</div>
+                <div class="tele-v">{fuzzy_res.mean_reliability:.3f}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    triage_label = _format_triage_status(fuzzy_res.triage_status)
+    marker_pos = min(max(fuzzy_res.triage_score, 1.0), 99.0)
+    st.markdown(
+        f"""
+        <div class="triage-wrap">
+            <div class="triage-head">
+                <span class="triage-title">Human Triage Risk Score - {html.escape(triage_label)}</span>
+                <span class="triage-val">{fuzzy_res.triage_score:.1f} / 100</span>
+            </div>
+            <div class="triage-track">
+                <div class="triage-marker" style="left:{marker_pos:.1f}%"></div>
+            </div>
+            <div class="triage-legend">
+                <span>0–30 Auto-Accept</span>
+                <span>30–65 Standard Review</span>
+                <span>65–100 Critical Review</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="panel-kicker">Perbandingan Simple Average vs TSK Fuzzy</div>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="cmp-grid">
+            <div class="kpi-tile">
+                <div class="kpi-label">Simple Average</div>
+                <div class="kpi-value">{html.escape(_format_species(stage3_res.pred_class))} ({stage3_res.confidence * 100:.1f}%)</div>
+            </div>
+            <div class="kpi-tile">
+                <div class="kpi-label">TSK Fuzzy (AdaBoost.R2)</div>
+                <div class="kpi-value">{html.escape(_format_species(fuzzy_res.pred_class))} ({fuzzy_res.confidence * 100:.1f}%)</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="panel-kicker">Top 5 Star Rules (TSK + AdaBoost.R2)</div>', unsafe_allow_html=True)
+    top_rules = fuzzy_res.star_rules_df.head(5)[["rank", "rule_id", "premise_text", "voting_strength"]].rename(
+        columns={
+            "rank": "Rank",
+            "rule_id": "Rule",
+            "premise_text": "Aturan Premis TSK",
+            "voting_strength": "Voting Strength (α)",
+        }
+    )
+    st.dataframe(top_rules, use_container_width=True, hide_index=True)
 
 
 def _render_results(
     result: BurstInferenceResult,
     bundle: ModelBundle,
     elapsed_s: float,
+    fuzzy_res: FuzzyBurstResult | None = None,
 ) -> None:
-    species_label = _format_species(result.pred_class)
-    latin_label = SCIENTIFIC_NAMES.get(result.pred_class, "")
+    use_fuzzy = fuzzy_res is not None
+    active_class = fuzzy_res.pred_class if fuzzy_res is not None else result.pred_class
+    active_probs = fuzzy_res.burst_probs if fuzzy_res is not None else result.burst_probs
+    active_conf = fuzzy_res.confidence if fuzzy_res is not None else result.confidence
+    is_rare = fuzzy_res.is_rare_species if fuzzy_res is not None else result.is_rare_species
+
+    species_label = _format_species(active_class)
+    latin_label = SCIENTIFIC_NAMES.get(active_class, "")
     n_frames = len(result.frames)
-    kicker = (
-        f"BURST CONSENSUS · {n_frames} FRAMES · STAGE 3"
-        if n_frames > 1
-        else "SINGLE FRAME · STAGE 2 + STAGE 3"
-    )
+    if use_fuzzy:
+        kicker = (
+            f"TSK FUZZY ADABOOST.R2 - {n_frames} FRAMES"
+            if n_frames > 1
+            else "TSK FUZZY ADABOOST.R2 - SINGLE FRAME"
+        )
+    else:
+        kicker = (
+            f"PREDIKSI BURST - {n_frames} FRAME - ENSEMBLE"
+            if n_frames > 1
+            else "PREDIKSI TUNGGAL - ENSEMBLE"
+        )
 
-    sorted_probs = np.sort(result.burst_probs)[::-1]
+    sorted_probs = np.sort(active_probs)[::-1]
     margin_pct = (float(sorted_probs[0]) - float(sorted_probs[1])) * 100.0
-    conf_pct = result.confidence * 100.0
+    conf_pct = active_conf * 100.0
 
-    n_models = len(result.frames[0].model_probs)
-    agree_count = sum(
-        1
-        for m_name in result.frames[0].model_probs
-        if bundle.classes[int(np.argmax(np.mean([f.model_probs[m_name] for f in result.frames], axis=0)))]
-        == result.pred_class
+    primary_badge = (
+        f"Triage: {_format_triage_status(fuzzy_res.triage_status)}"
+        if fuzzy_res is not None
+        else result.status
     )
-
-    tags = [f'<span class="hero-tag hero-tag-solid">{html.escape(result.status)}</span>']
-    if result.is_rare_species:
+    tags = [f'<span class="hero-tag hero-tag-solid">{html.escape(primary_badge)}</span>']
+    if is_rare:
         tags.append('<span class="hero-tag">Rare Species</span>')
-    tags.append(f'<span class="hero-tag">{agree_count}/{n_models} Model Sepakat</span>')
     if bundle.lite_mode:
         tags.append('<span class="hero-tag">Lite Mode</span>')
 
@@ -758,7 +939,14 @@ def _render_results(
 
     first_prep = result.frames[0].preprocessed
     sensor_label = "IR" if first_prep.quality.is_ir_grayscale else "RGB"
-    consensus_label = f"{agree_count}/{n_models} Sepakat" if agree_count == n_models else f"{agree_count}/{n_models} Konflik"
+
+    if fuzzy_res is not None:
+        kpi_2_label, kpi_2_val = "Reliabilitas (w̄)", f"{fuzzy_res.mean_reliability:.3f}"
+        kpi_3_label, kpi_3_val = "Skor Triage", f"{fuzzy_res.triage_score:.1f} / 100"
+    else:
+        kpi_2_label, kpi_2_val = "Jumlah Frame", f"{n_frames} Frame"
+        kpi_3_label, kpi_3_val = "Rute & Sensor", f"{first_prep.route} - {sensor_label}"
+
     st.markdown(
         f"""
         <div class="kpi-grid">
@@ -767,35 +955,36 @@ def _render_results(
                 <div class="kpi-value">{elapsed_s:.2f} dtk</div>
             </div>
             <div class="kpi-tile">
-                <div class="kpi-label">Konsensus</div>
-                <div class="kpi-value">{html.escape(consensus_label)}</div>
+                <div class="kpi-label">{html.escape(kpi_2_label)}</div>
+                <div class="kpi-value">{html.escape(kpi_2_val)}</div>
             </div>
             <div class="kpi-tile">
-                <div class="kpi-label">Rute &amp; Sensor</div>
-                <div class="kpi-value">{html.escape(first_prep.route)} · {sensor_label}</div>
+                <div class="kpi-label">{html.escape(kpi_3_label)}</div>
+                <div class="kpi-value">{html.escape(kpi_3_val)}</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    tab_dist, tab_models, tab_visual = st.tabs(
-        ["Distribusi Kelas", "Konsensus Model", "Inspeksi Visual & Kualitas"]
-    )
+    tab_names = ["Distribusi Kelas", "Konsensus Model", "Inspeksi Visual & Kualitas"]
+    if fuzzy_res is not None:
+        tab_names.append("Analisis Fuzzy & Triage")
+    tabs = st.tabs(tab_names)
 
-    with tab_dist:
-        _render_probability_bars(bundle.classes, result.burst_probs)
+    with tabs[0]:
+        _render_probability_bars(bundle.classes, active_probs)
         st.download_button(
             "Unduh Ringkasan Prediksi (JSON)",
-            data=_build_export_payload(result, bundle, elapsed_s),
-            file_name=f"baikal_pred_{result.pred_class}.json",
+            data=_build_export_payload(result, bundle, elapsed_s, fuzzy_res=fuzzy_res),
+            file_name=f"baikal_pred_{active_class}.json",
             mime="application/json",
         )
 
-    with tab_models:
+    with tabs[1]:
         _render_model_consensus_cards(result, bundle)
 
-    with tab_visual:
+    with tabs[2]:
         selected_idx = 0
         if n_frames > 1:
             selected_idx = st.selectbox(
@@ -842,12 +1031,19 @@ def _render_results(
                     "Frame": f.filename,
                     "Rute": f.preprocessed.route,
                     "Sensor": "IR" if f.preprocessed.quality.is_ir_grayscale else "RGB",
-                    "Prediksi": _format_species(f.pred_class),
-                    "Keyakinan": f"{f.confidence * 100:.2f}%",
+                    "Prediksi": _format_species(
+                        fuzzy_res.frames[i].pred_class if fuzzy_res is not None else f.pred_class
+                    ),
+                    "Keyakinan": f"{(fuzzy_res.frames[i].confidence if fuzzy_res is not None else f.confidence) * 100:.2f}%",
+                    **({"Bobot Fuzzy (w)": f"{fuzzy_res.frames[i].w_fuzzy:.3f}"} if fuzzy_res is not None else {}),
                 }
-                for f in result.frames
+                for i, f in enumerate(result.frames)
             ]
             st.dataframe(pd.DataFrame(frame_rows), use_container_width=True, hide_index=True)
+
+    if fuzzy_res is not None:
+        with tabs[3]:
+            _render_fuzzy_tab(result, fuzzy_res)
 
 
 def main() -> None:
@@ -874,6 +1070,15 @@ def main() -> None:
             label_visibility="collapsed",
         )
         allow_multi = mode == "Burst (Multi-Photo)"
+
+        agg_mode = st.radio(
+            "Metode Agregasi",
+            options=("Simple Average", "TSK Fuzzy (AdaBoost.R2)"),
+            horizontal=True,
+            disabled=bundle.lite_mode,
+            help="Simple Average merata-ratakan suara model secara seragam. TSK Fuzzy (AdaBoost.R2) memberi bobot reliabilitas per frame dan skor Human Triage.",
+        )
+        use_fuzzy_mode = agg_mode.startswith("TSK Fuzzy") and not bundle.lite_mode
 
         uploaded = st.file_uploader(
             "Unggah Foto Camera Trap",
@@ -1006,7 +1211,14 @@ def main() -> None:
         if active_result is None:
             _render_empty_state(bundle.classes)
         else:
-            _render_results(active_result, bundle, elapsed_s)
+            fuzzy_res: FuzzyBurstResult | None = None
+            if use_fuzzy_mode:
+                try:
+                    fuzzy_bundle = get_fuzzy_bundle()
+                    fuzzy_res = run_fuzzy_inference(active_result, fuzzy_bundle, bundle.classes)
+                except Exception as exc:
+                    st.warning(f"Mode TSK Fuzzy tidak tersedia ({exc}); menampilkan hasil Simple Average.")
+            _render_results(active_result, bundle, elapsed_s, fuzzy_res=fuzzy_res)
 
 
 if __name__ == "__main__":
