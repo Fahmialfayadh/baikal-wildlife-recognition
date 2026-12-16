@@ -167,10 +167,10 @@
 
   <!-- index.parquet + Shards -> Stage 2 Non-DL (XGBoost M1) -->
   <path d="M 904 392 L 1126 392" class="arr" marker-end="url(#ah)"/>
-  <text x="1015" y="383" text-anchor="middle" class="f edge-m">9 fitur tabular + frozen embed</text>
+  <text x="1015" y="383" text-anchor="middle" class="f edge-m">10 fitur tabular + PCA-128</text>
 
   <rect x="1130" y="357" width="240" height="70" rx="7" class="box-end"/>
   <text x="1250" y="379" text-anchor="middle" class="f hd">Stage 2 Non-DL · XGBoost (M1)</text>
-  <text x="1250" y="395" text-anchor="middle" class="f sub">768-dim frozen + is_path_a, det_conf,</text>
+  <text x="1250" y="395" text-anchor="middle" class="f sub">PCA-128 (768-dim) + is_path_a, det_conf,</text>
   <text x="1250" y="410" text-anchor="middle" class="f sub">bbox_geom, is_ir, lum, sharp, contrast</text>
 </svg>

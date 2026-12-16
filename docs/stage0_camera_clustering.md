@@ -1,6 +1,8 @@
-#  Stage 0: Rekonstruksi Klaster Lokasi Kamera (`camera_cluster_id`)
+# Stage 0: Rekonstruksi Klaster Lokasi Kamera (`camera_cluster_id`)
 
- Rincian dari **Bagian 2.2** pada [Arsitektur Pemodelan v2](archive/architecture_plan_v2.md) mengenai cara mengestimasi identitas kamera (`camera_cluster_id`) tanpa label `camera_id` maupun `sequence_id` pada dataset asli. Klaster lokasi yang dihasilkan menjadi dasar pembentukan *10% location-disjoint validation split* agar tidak ada satu pun lokasi kamera yang muncul bersamaan di `train` dan `val`.
+Dokumentasi metode estimasi identitas proksi lokasi kamera (`camera_cluster_id`) tanpa label `camera_id` maupun `sequence_id` pada dataset asli. Klaster lokasi yang dihasilkan menjadi dasar pembentukan *10% location-disjoint validation split* agar tidak ada satu pun klaster lokasi yang muncul bersamaan di `train` dan `val`.
+
+![Detail Mekanisme Camera Clustering Stage 0](diagrams/flowchart_clustering.svg)
 
 ---
 

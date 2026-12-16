@@ -27,16 +27,16 @@ Pipeline *end-to-end* untuk pengenalan 8 kelas satwa pada subset **Baikal** dari
   - Macro-F1 *burst* **0,9591** (`Rare_Class_Recall` **1,0000**), dengan fusi adaptif berbasis margin menurunkan ECE dari **0,0183** menjadi **0,0093** (*uniform*) / **0,0122** (*fuzzy* TSK, Brier **0,0308**).
   - **Triage kurator:** menandai **38 dari 794 burst (4,79%)** dan menangkap **9 dari 15 error** (*error rate* kategori kritis **40,0%** dibanding **0,79%** pada kategori lolos otomatis).
 
-Evaluasi perbandingan tersedia di [docs/laporan_perbandingan_kk_vs_stage3.md](docs/laporan_perbandingan_kk_vs_stage3.md), dokumentasi klastering di [docs/stage0_camera_clustering.md](docs/stage0_camera_clustering.md), dan naskah laporan di [laporan/main.typ](laporan/main.typ).
+Dokumentasi klastering tersedia di [docs/stage0_camera_clustering.md](docs/stage0_camera_clustering.md), peta artefak di [docs/data_map.md](docs/data_map.md), dan laporan lengkap beserta seluruh hasil evaluasi di [laporan/main.pdf](laporan/main.pdf) ([sumber Typst](laporan/main.typ)).
 
 ## Struktur Repositori
 
 ```text
 ├── configs/        # Konfigurasi preprocessing & pemodelan Stage 2 (YAML)
 ├── src/            # Kode pipeline (stage0, data, preprocess, stage2, stage3, kk)
-├── script/         # Notebook eksekusi per tahap (Colab & lokal)
+├── script/         # Notebook EDA & eksekusi per tahap (Colab & lokal)
 ├── tests/          # Unit test untuk schema, stage0, preprocess, stage2
-├── docs/           # Dokumentasi teknis, diagram alur (diagrams/), grafik (figures/), & arsip (archive/)
+├── docs/           # Dokumentasi teknis (stage0, data_map) & diagram alur (diagrams/)
 ├── outputs/        # Metrik evaluasi, tabel perbandingan, dan artefak handoff Stage 3
 └── laporan/        # Naskah laporan akhir (Typst)
 ```

@@ -4,6 +4,8 @@ Stage 0 joins Stage 1 detections with tar metadata, assigns camera clusters,
 splits data by burst/camera, and applies train-only GDP-CT pruning. The output
 is `stage0/manifest_splits.parquet`.
 
+![Detail Mekanisme Pruning Stage 0](../../docs/diagrams/flowchart_pruning.svg)
+
 ## Layout
 
 | Path | Responsibility |
