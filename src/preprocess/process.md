@@ -1,6 +1,8 @@
 # Dokumentasi Preprocessing (`v1`)
 
-**Definisi Preprocessing di modul ini:** seluruh transformasi yang mengubah **citra mentah + deteksi Stage 1** menjadi **citra siap latih/evaluasi (`384×384` RGB)** dan **fitur numerik kualitas ROI** untuk Stage 2 (DL & XGBoost) serta Stage 3 (Sugeno FIS).
+**Definisi Preprocessing di modul ini:** seluruh transformasi yang mengubah **citra mentah + deteksi Stage 1** menjadi **citra siap latih/evaluasi (`384×384` RGB)** dan **fitur numerik kualitas ROI** untuk Stage 2 (DL & XGBoost) serta Stage 3.
+
+![Alur Preprocessing & Fitur](../../docs/diagrams/flowchart_preprocessing.svg)
 
 ---
 

@@ -1,0 +1,25 @@
+Method,bin,n,mean_conf,accuracy
+0. Non-Fuzzy Baseline (Uniform Avg),4,9,0.4758,0.7778
+0. Non-Fuzzy Baseline (Uniform Avg),5,9,0.5533,0.6667
+0. Non-Fuzzy Baseline (Uniform Avg),6,13,0.6579,0.6154
+0. Non-Fuzzy Baseline (Uniform Avg),7,17,0.7579,1.0
+0. Non-Fuzzy Baseline (Uniform Avg),8,23,0.8563,0.9565
+0. Non-Fuzzy Baseline (Uniform Avg),9,723,0.9892,0.9945
+1. TSK Standar (Summation),4,1,0.457,1.0
+1. TSK Standar (Summation),5,10,0.5324,0.6
+1. TSK Standar (Summation),6,5,0.6548,0.8
+1. TSK Standar (Summation),7,8,0.7541,0.5
+1. TSK Standar (Summation),8,26,0.8656,0.9231
+1. TSK Standar (Summation),9,744,0.9883,0.9946
+2. TSK + Bagging Aggregation,4,1,0.4626,1.0
+2. TSK + Bagging Aggregation,5,10,0.532,0.6
+2. TSK + Bagging Aggregation,6,5,0.6542,0.8
+2. TSK + Bagging Aggregation,7,8,0.7549,0.5
+2. TSK + Bagging Aggregation,8,26,0.8661,0.9231
+2. TSK + Bagging Aggregation,9,744,0.9883,0.9946
+3. TSK + AdaBoost.R2 Aggregation,4,1,0.4978,0.0
+3. TSK + AdaBoost.R2 Aggregation,5,10,0.5303,0.7
+3. TSK + AdaBoost.R2 Aggregation,6,7,0.6638,0.5714
+3. TSK + AdaBoost.R2 Aggregation,7,6,0.7656,0.6667
+3. TSK + AdaBoost.R2 Aggregation,8,27,0.8666,0.9259
+3. TSK + AdaBoost.R2 Aggregation,9,743,0.9884,0.9946

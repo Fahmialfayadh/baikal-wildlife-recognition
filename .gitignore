@@ -235,3 +235,19 @@ models/
 
 ppt/
 script/_download_gdrive/README.md
+
+# Scratch scripts, planning docs, & local notes (not part of the pipeline)
+scripts/tmp/
+artifact/
+dataset/
+paper/
+cheatsheet.*
+progress.md
+IMPORTANT.md
+stage1_sample_calibration.csv
+docs/archive/
+docs/figures/
+docs/laporan_perbandingan_kk_vs_stage3.md
+docs/diagrams/flowchart_arsitektur.svg
+docs/diagrams/flowchart_arsitektur_v2.svg
+docs/diagrams/flowchart_clustering_split.svg

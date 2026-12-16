@@ -1,6 +1,6 @@
-# Peta Data Google Drive & Rantai Rujukan File
+# Peta Data & Rantai Rujukan File
 
-Dokumen ini merangkum seluruh file di **`BAIKAL_DATA_DIR`** (`/content/drive/MyDrive/Dataset_Datmin/baikal_rare_species`), status pemakaiannya saat ini, serta cara setiap baris data merujuk ke file `.jpg` di dalam arsip `.tar`.
+Dokumen ini merangkum struktur artefak di **`BAIKAL_DATA_DIR`** (`${BAIKAL_DATA_DIR}`), status pemakaiannya, serta cara setiap baris data merujuk ke berkas `.jpg` di dalam arsip `.tar`.
 
 ---
 
@@ -18,7 +18,7 @@ Dokumen ini merangkum seluruh file di **`BAIKAL_DATA_DIR`** (`/content/drive/MyD
 | `available_images_in_tars.parquet` | Peta `image_name → actual_tar` untuk arsip mentah | **Selesai (Input Stage 0)** | Stage 0, `verify_*` |
 | `metadata.csv` | Ekstrak `dataset.json` berurutan sesuai indeks asli (`seq_idx`) | **Selesai (Input Stage 0)** | Stage 0 |
 | `*.tar` (`<class>.tar`, `deer_part00.tar`, `*_recovered_*.tar`) | Arsip citra mentah resolusi asli dari Zenodo | **Arsip Mentah** | Stage 0 (`cluster.py`), Preprocess (`materialize.py`), audit visual |
-| `stage2/<model_name>/` *(nanti)* | `best_model.pt`, `metrics.json`, `predictions_{val,test}.parquet` | **Target Output Stage 2** | **Stage 3 (Kalibrasi, Sugeno FIS, Seq Agg)** |
+| `stage2_runs/v1/<model_name>/` | `best_model.pt`, `*_metrics.json`, `*_predictions.parquet` | **Selesai (Output Stage 2)** | **Stage 3 & Pipeline Reliabilitas TSK** |
 
 > **Inti untuk Stage 2 (Modeling):** cukup baca **`preprocessed/v1_006c212a/`** (`index.parquet` + `13` file `shard-*.tar`). Arsip mentah `*.tar`, `available_images_in_tars.parquet`, dan `stage1_hybrid_detections.parquet` **tidak perlu disentuh lagi** saat training.
 
