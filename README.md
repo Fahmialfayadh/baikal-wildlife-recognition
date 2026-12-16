@@ -1,60 +1,61 @@
 # Pengenalan Satwa Baikal pada Kamera Jebak *Long-Tail*
 
-Pipeline *end-to-end* untuk pengenalan 8 kelas satwa pada subset **Baikal** dari dataset **PACTraD** ([Zenodo record 20475463](https://zenodo.org/records/20475463)): tujuh kelas mamalia (`wolf`, `lynx`, `badger`, `hare`, `boar`, `bear`, `deer`) serta satu kelas latar belakang (`no_animals`).
+Repositori implementasi pengenalan 8 kelas satwa (`wolf`, `lynx`, `badger`, `hare`, `boar`, `bear`, `deer`, `no_animals`) pada subset **Baikal** dari benchmark kamera jebak **PACTraD** ([Zenodo 20475463](https://zenodo.org/records/20475463)).
 
-![Alur Pipeline Utama](docs/diagrams/flowchart_master.svg)
+![Alur Pipeline](docs/diagrams/flowchart_master.svg)
 
-## Masalah Data yang Ditangani
+## Ringkasan Metode
 
-1. **Tanpa metadata kamera dan timestamp** — berkas anotasi (`dataset.json`, 116.973 citra) tidak memuat `camera_id` maupun `sequence_id`, sehingga split acak berisiko membocorkan *burst* dan latar kamera antar-partisi.
-2. **Anomali deteksi pada kelas ekor** — 92,7% citra `hare` dan 49,7% citra `badger` tidak memiliki *bounding box* anotasi awal, sehingga penyaringan berbasis detektor (*detector-first*) akan membuang kelas minoritas.
-3. **Ketimpangan kelas dan panjang *burst* ekstrem** — rasio kelas terbanyak terhadap tersedikit mencapai 413,2:1 pada anotasi mentah (`deer` 73,12% dengan rata-rata 42,9 frame/*burst*).
+1. **Kurasi Data & Anti-Leakage (`src/stage0/`)** — Rekonstruksi *burst* dari urutan frame, pengklasteran proksi lokasi berbasis pHash DCT 64-bit (*complete linkage*, ambang Hamming `0,10`), pembagian *location-disjoint* (`val`) dan *group-stratified* (`test`), filter *rescue* deteksi rendah, serta *water-filling pruning* pada data latih (`25.191` citra akhir: `15.933` latih, `3.678` validasi, `5.580` uji).
+2. **Routing Dual-Path & Fitur (`src/data/`, `src/preprocess/`)** — Citra beranotasi atau lolos deteksi `MDV6-yolov10-e` (`conf >= 0,15`) masuk **Path A** (crop kotak dominan + margin `18%`), sisanya masuk **Path B** (*full-frame* dengan pemangkasan strip bawah `10%`). Seluruh input di-letterbox ke `384×384` disertai ekstraksi 10 fitur kualitas dan geometri ROI.
+3. **Ensemble Heterogen (`src/stage2/`)** — Penggabungan dua model *deep learning* berarsitektur *unified dual-path* dengan *Logit Adjustment* (`τ = 0,75`)—**M2a** (`ConvNeXt-V2-Tiny`) dan **M2b** (`DINOv2-Base`)—bersama **M1** (XGBoost pada PCA-128 *frozen embedding* DINOv2-Base + 10 fitur tabular).
+4. **Agregasi Burst & Reliabilitas Fuzzy (`src/stage3/`, `src/kk/`)** — Kalibrasi suhu per *backbone* (`T_a = 1,9453`, `T_b = 2,0782`) dilanjutkan perataan probabilitas per *burst* (*simple average*). Pada alur reliabilitas, sistem fuzzy **TSK *first-order* + AdaBoost.R2** (`18/27` aturan terpilih) memetakan margin prediksi dan kesepakatan model menjadi bobot keandalan frame, fusi adaptif, dan skor *triage* kurator (ambang `30` / `65`).
 
-## Ringkasan Pipeline
+## Ringkasan Hasil Evaluasi
 
-| Tahap | Modul | Peran Utama |
-|---|---|---|
-| **Stage 0** | `src/stage0/` | Rekonstruksi `burst_group_id`, klasterisasi proksi lokasi (`camera_cluster_id` via pHash DCT + *complete linkage*), split *group-stratified* / *location-disjoint*, filter *rescue*, dan *water-filling pruning* pada `train` (25.191 citra akhir: 15.933 `train`, 3.678 `val`, 5.580 `test`). |
-| **Stage 1 & Preprocess** | `src/data/`, `src/preprocess/` | *Dual-path routing* dengan `MDV6-yolov10-e` (`conf >= 0,15`): **Path A** (crop kotak dominan + margin 18%) dan **Path B** (*full-frame* dengan pemangkasan 10% strip bawah), letterbox `384×384`, serta ekstraksi 10 fitur kualitas ROI. |
-| **Stage 2** | `src/stage2/` | Pelatihan *ensemble* heterogen: **M1** (XGBoost pada PCA-128 *frozen embedding* DINOv2-Base + 10 fitur tabular), **M2a** (`ConvNeXt-V2-Tiny`, *Logit Adjustment* $\tau=0{,}75$), dan **M2b** (`DINOv2-Base`, *Logit Adjustment* $\tau=0{,}75$). |
-| **Stage 3** | `src/stage3/` | Kalibrasi suhu per backbone DL (`T_a = 1,9453`, `T_b = 2,0782`) dan agregasi *burst* (*simple average*). |
-| **Reliabilitas Fuzzy** | `src/kk/` | Sistem TSK *first-order* + AdaBoost.R2 (18 dari 27 aturan terpilih) menggunakan margin DL, margin XGBoost, dan *cosine similarity* untuk fusi adaptif, pembobotan frame, dan skor *triage* kurator (ambang `30` / `65`). |
+### Pemodelan Frame-Level (Stage 2)
 
-## Hasil Utama (Test Split: 794 Burst / 5.580 Frame)
+| Model | Val Macro-F1 | Test Macro-F1 | Test Balanced Acc. | Test Tail Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| **M1** XGBoost (PCA-128 + Tabular) | 0,8133 | 0,8596 | 0,9078 | 0,7797 |
+| **M2a** ConvNeXt-V2-Tiny | 0,8804 | **0,8751** | **0,9351** | **0,8200** |
+| **M2b** DINOv2-Base | **0,9494** | 0,8540 | 0,9136 | 0,8135 |
 
-- **Agregasi Burst (Stage 3):** Macro-F1 naik dari **0,8845** (level frame) menjadi **0,9544** (level *burst*, `Rare_Macro_Recall` **0,9907**).
-- **Pipeline Reliabilitas Fuzzy (TSK + AdaBoost.R2):**
-  - Macro-F1 *burst* **0,9591** (`Rare_Class_Recall` **1,0000**), dengan fusi adaptif berbasis margin menurunkan ECE dari **0,0183** menjadi **0,0093** (*uniform*) / **0,0122** (*fuzzy* TSK, Brier **0,0308**).
-  - **Triage kurator:** menandai **38 dari 794 burst (4,79%)** dan menangkap **9 dari 15 error** (*error rate* kategori kritis **40,0%** dibanding **0,79%** pada kategori lolos otomatis).
+### Agregasi Burst & Pipeline Reliabilitas (Test Split: 794 Burst / 5.580 Frame)
 
-Dokumentasi klastering tersedia di [docs/stage0_camera_clustering.md](docs/stage0_camera_clustering.md), peta artefak di [docs/data_map.md](docs/data_map.md), dan laporan lengkap beserta seluruh hasil evaluasi di [laporan/main.pdf](laporan/main.pdf) ([sumber Typst](laporan/main.typ)).
+| Konfigurasi | Level | Macro-F1 | Rare Recall | ECE | Brier |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Simple Average Ensemble | Frame | 0,8845 | 0,9850 | — | 0,2256 |
+| **Stage 3 Simple Average** | Burst | 0,9544 | 0,9907 | 0,0190 | 0,0361 |
+| Baseline Reliabilitas (0,5/0,5 + Uniform) | Burst | **0,9591** | **1,0000** | 0,0183 | 0,0338 |
+| Fusi Adaptif (Margin-Weighted + Uniform) | Burst | **0,9591** | **1,0000** | **0,0093** | 0,0311 |
+| **TSK + AdaBoost.R2** | Burst | **0,9591** | **1,0000** | 0,0122 | **0,0308** |
+
+Pada ambang *triage* `30`/`65`, konfigurasi TSK + AdaBoost.R2 menandai **38 dari 794 *burst* (4,79%)** dan menangkap **9 dari 15 error** uji, dengan laju error kategori kritis **40,0%** dibandingkan **0,79%** pada kategori lolos otomatis.
 
 ## Struktur Repositori
 
 ```text
-├── configs/        # Konfigurasi preprocessing & pemodelan Stage 2 (YAML)
-├── src/            # Kode pipeline (stage0, data, preprocess, stage2, stage3, kk)
-├── script/         # Notebook EDA & eksekusi per tahap (Colab & lokal)
-├── tests/          # Unit test untuk schema, stage0, preprocess, stage2
-├── docs/           # Dokumentasi teknis (stage0, data_map) & diagram alur (diagrams/)
-├── outputs/        # Metrik evaluasi, tabel perbandingan, dan artefak handoff Stage 3
-└── laporan/        # Naskah laporan akhir (Typst)
+├── configs/        # Konfigurasi preprocessing dan Stage 2 (YAML)
+├── src/            # Implementasi modul pipeline (stage0, data, preprocess, stage2, stage3, kk)
+├── script/         # Notebook EDA dan eksekusi per tahap
+├── tests/          # Unit test (schema, stage0, preprocess, stage2)
+├── docs/           # Spesifikasi klastering, peta artefak, dan diagram pipeline
+├── outputs/        # Tabel metrik evaluasi, grafik ringkasan, dan keluaran Stage 3 / TSK
+└── laporan/        # Naskah laporan akhir (laporan/main.pdf)
 ```
 
-## Setup & Pengujian
-
-Gunakan `uv` untuk lingkungan Python (`>= 3.10`):
+## Instalasi & Pengujian
 
 ```bash
 uv venv
 source .venv/bin/activate
 uv pip install -r requirements.txt
-```
-
-Untuk pelatihan/inferensi model Stage 2 (`M1`, `M2a`, `M2b`), pasang tambahan `torch`, `torchvision`, `timm>=1.0`, `xgboost>=2.0`, dan `scikit-learn>=1.4` sesuai lingkungan CPU/CUDA.
-
-Jalankan unit test lokal:
-
-```bash
 pytest
 ```
+
+Pelatihan dan inferensi Stage 2 memerlukan dependensi tambahan `torch`, `torchvision`, `timm>=1.0`, `xgboost>=2.0`, dan `scikit-learn>=1.4` sesuai perangkat CPU/CUDA yang digunakan.
+
+## Sumber Dataset
+
+Samarin, A., et al. (2026). *PACTraD: Multi-Task Benchmark and Domain-Specific Attention Mechanism for Wildlife Classification, Detection, and Segmentation in Protected Area Camera Trap Data*. Zenodo record `20475463`.
