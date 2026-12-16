@@ -1,6 +1,6 @@
 Arsitektur pemodelan final menggunakan desain **Dual-Path Two-Stage Recognition Pipeline** dengan ruang keluaran seragam 8 kelas ($\mathbb{R}^8$) yang ditutup oleh lapisan **Sequence Aggregation** — dengan **Fuzzy Reliability Engine sebagai variabel eksperimen (tanpa vs pakai Fuzzy)** terhadap agregasi *baseline*. Seluruh cabang mempertahankan dimensi *logit* yang identik agar frame yang terdeteksi maupun yang lolos deteksi di dalam satu *burst* (`burst_group_id`) dapat digabungkan langsung pada tahap inferensi.
 
-![Flowchart Arsitektur Dual-Path](./flowchart_arsitektur.svg)
+![Flowchart Arsitektur Dual-Path](../diagrams/flowchart_arsitektur.svg)
 
 ## 1. Spesifikasi Komponen Arsitektur
 

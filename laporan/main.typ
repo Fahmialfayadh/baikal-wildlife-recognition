@@ -4,14 +4,13 @@
 
 #show: paper.with(
   title: [
-    Klasifikasi Satwa Liar pada Data Kamera Jebak Berdistribusi Long-Tail:
-    Kurasi Burst, Routing Dua Jalur, dan Agregasi Berbasis Keandalan
+    Agregasi Burst dan Reliabilitas Fuzzy pada Ensemble Dual-Path untuk Pengenalan Satwa Baikal
   ],
   authors: (
     (
-      name: "Nama Penulis",
+      name: "Fahmi Alfayadh, Muhammad Azka Ananta Khairon, Rakha Makarim, Suhail Ainul Rofiq, Sulaiman Faiz Tsaqib",
       marker: "1",
-      affiliation: "Departemen, Universitas, Kota, Negara",
+      affiliation: "Rekayasa Kecerdasan Artificial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
     ),
   ),
   abstract: [

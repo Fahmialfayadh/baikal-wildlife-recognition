@@ -1,12 +1,12 @@
 # Ringkasan Perubahan Arsitektur (v1 ke v2)
 
-Dokumen ini merangkum perubahan dari [architecture_plan.md](architecture_plan.md) (v1) ke [architecture_plan v2.md](architecture_plan%20v2.md) (v2) untuk menyesuaikan keterbatasan waktu komputasi di Google Colab T4, hasil empiris Stage 1, serta masukan teknis setelah konsultasi progres.
+Dokumen ini merangkum perubahan dari [architecture_plan.md](architecture_plan.md) (v1) ke [architecture_plan_v2.md](architecture_plan_v2.md) (v2) untuk menyesuaikan keterbatasan waktu komputasi di Google Colab T4, hasil empiris Stage 1, serta masukan teknis setelah konsultasi progres.
 
 ---
 
 ## 1. Perbandingan v1 vs v2
 
-| Aspek | Versi 1 (`architecture_plan.md`) | Versi 2 (`architecture_plan v2.md`) |
+| Aspek | Versi 1 (`architecture_plan.md`) | Versi 2 (`architecture_plan_v2.md`) |
 | --- | --- | --- |
 | **Urutan & Hirarki** | `Stage 0 -> Stage 1 -> Aug -> Stage 2A/2B -> Stage 3` (penomoran `### 3.1` bentrok dengan `## 3`) | **`Stage 1 -> Stage 0 -> Aug -> Stage 2 -> Stage 3`** dengan hirarki `2.1`–`2.5` (`2.5.1`–`2.5.3`) |
 | **Stage 1 (Localization)** | Rencana *hybrid* (`98.481` `>=1-det` + `18.492` `0-det`) | Mencatat **hasil aktual** (`110.305` citra di `.tar`; `11.824` `0-det` diproses `@0,15`) + filter latih **`conf >= 0,30`** khusus satwa *rescue* MDV6 (hasil audit visual `wolf` IR) |
@@ -16,7 +16,7 @@ Dokumen ini merangkum perubahan dari [architecture_plan.md](architecture_plan.md
 | **Pembanding Non-DL** | Tidak ada | Ditambah **XGBoost** di atas *frozen embedding* (768-d) + ~9 fitur tabular Stage 1 & kualitas ROI |
 | **Stage 3 (Fuzzy)** | *Temperature Scaling* ($T_A, T_B$) + 27 aturan Sugeno FIS + ablasi Tanpa vs Pakai Fuzzy | **Dipertahankan utuh** (penamaan ablasi disesuaikan menjadi `M3a` vs `M3b`, dan $T_A, T_B$ per rute input) |
 | **Matriks Ablasi & Sitasi** | `M0`–`M4a/M4b` tanpa daftar pustaka | Diperbarui (`M0` PACTraD, `M1` XGBoost, `M2a/M2b` DL, `M3a/M3b` Fuzzy, `M4` opsional) + **Section 5: Referensi Wajib** |
-| **Flowchart** | [flowchart_arsitektur.svg](flowchart_arsitektur.svg) | [flowchart_arsitektur_v2.svg](flowchart_arsitektur_v2.svg) (tema `minimal_mono`) |
+| **Flowchart** | [flowchart_arsitektur.svg](../diagrams/flowchart_arsitektur.svg) | [flowchart_arsitektur_v2.svg](../diagrams/flowchart_arsitektur_v2.svg) (tema `minimal_mono`) |
 
 ---
 

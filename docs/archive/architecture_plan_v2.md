@@ -2,7 +2,7 @@
 
 Arsitektur pemodelan v2 menggunakan desain **Unified Dual-Path Recognition Pipeline** (disesuaikan untuk komputasi Colab T4) dengan ruang keluaran seragam 8 kelas ($\mathbb{R}^8$), pembanding **Non-DL berbasis *Frozen Embedding* + Fitur Stage 1 (XGBoost)**, serta **Sequence Aggregation** — dengan **Fuzzy Reliability Engine sebagai variabel eksperimen (tanpa vs pakai Fuzzy)** terhadap agregasi *baseline*. Seluruh cabang mempertahankan dimensi *logit* yang identik agar frame `>=1-det` maupun `0-det` di dalam satu *burst* (`burst_group_id`) dapat digabungkan langsung pada tahap inferensi.
 
-![Flowchart Arsitektur Dual-Path v2](./flowchart_arsitektur_v2.svg)
+![Flowchart Arsitektur Dual-Path v2](../diagrams/flowchart_arsitektur_v2.svg)
 
 ## 1. Spesifikasi Komponen Arsitektur
 
