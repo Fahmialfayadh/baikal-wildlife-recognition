@@ -623,7 +623,7 @@ def _format_species(name: str) -> str:
 
 def _upload_signature(
     files: list[object],
-    force_path_b: bool,
+    routing_mode: str,
     manual_box: Box | None,
     manual_conf: float,
 ) -> str:
@@ -631,8 +631,8 @@ def _upload_signature(
     for f in files:
         digest.update(f.name.encode("utf-8"))
         digest.update(f.getvalue())
-    box_key = (manual_box.x0, manual_box.y0, manual_box.x1, manual_box.y1) if manual_box else None
-    digest.update(repr((force_path_b, box_key, manual_conf)).encode("utf-8"))
+    box_key = (manual_box.x0, manual_box.y0, manual_box.x1, manual_box.y1) if routing_mode == "manual" and manual_box else None
+    digest.update(repr((routing_mode, box_key, manual_conf if routing_mode == "manual" else 0.0)).encode("utf-8"))
     return digest.hexdigest()
 
 
@@ -997,7 +997,12 @@ def _render_results(
         q = prep.quality
 
         v1, v2 = st.columns(2, gap="medium")
-        v1.image(prep.preview_original, caption="Input Asli", use_container_width=True)
+        orig_caption = (
+            f"Input Asli (Deteksi Satwa {prep.det_conf * 100:.0f}%)"
+            if prep.is_path_a
+            else "Input Asli"
+        )
+        v1.image(prep.preview_original, caption=orig_caption, use_container_width=True)
         v2.image(prep.letterbox_384, caption=f"Input Model 384x384 ({prep.route})", use_container_width=True)
 
         st.markdown(
@@ -1090,29 +1095,50 @@ def main() -> None:
 
         manual_box: Box | None = None
         manual_conf = 0.0
-        force_path_b = True
+        routing_mode = "auto"
         with st.expander("Opsi Preprocessing (Path_A / Path_B)"):
             st.caption(
-                "Default menggunakan Path_B (Full-Frame): seluruh foto dipakai dan hanya memotong 10% bagian "
-                "paling bawah agar tulisan timestamp/jam kamera tidak terbaca, lalu disesuaikan ke ukuran "
-                "384×384 (letterbox). Jika hewan terlihat kecil atau jauh, aktifkan Path_A (ROI Cropping) "
-                "di bawah agar model fokus memotong area kotak hewan (+ ruang tepi/margin 18%)."
+                "Secara otomatis, MegaDetector V6 mencari posisi satwa di foto. Jika satwa ditemukan, "
+                "sistem masuk ke Path_A (ROI Cropping + margin 18% agar fokus ke hewan). Jika tidak ada "
+                "deteksi, sistem masuk ke Path_B (Full-Frame dengan memotong 10% timestamp bawah) sebelum "
+                "diubah ke letterbox 384x384."
             )
-            use_manual_box = st.checkbox(
-                "Aktifkan Path_A — ROI Cropping Manual",
-                value=False,
-                help="Memotong (crop) foto pada kotak area hewan (ROI) yang kamu tentukan dengan tambahan margin 18% sebelum diubah ke 384×384.",
+            route_choice = st.radio(
+                "Mode Preprocessing",
+                options=(
+                    "Otomatis - MegaDetector V6 (Disarankan)",
+                    "Paksa Path_B (Full-Frame)",
+                    "Manual Path_A (ROI Cropping)",
+                ),
+                index=0,
+                help="Pilih cara sistem menyiapkan foto sebelum klasifikasi spesies.",
             )
-            if use_manual_box:
-                force_path_b = False
+            if route_choice.startswith("Otomatis"):
+                routing_mode = "auto"
+                if bundle.detector is None:
+                    st.markdown(
+                        """
+                        <div class="info-callout">
+                            <span class="info-icon">!</span>
+                            <div>
+                                Detektor MegaDetector V6 belum aktif pada mode ini; sistem otomatis memakai <strong>Path_B (Full-Frame)</strong>.
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+            elif route_choice.startswith("Paksa"):
+                routing_mode = "path_b"
+            else:
+                routing_mode = "manual"
                 st.markdown(
                     """
                     <div class="info-callout">
                         <span class="info-icon">!</span>
                         <div>
-                            <strong>Panduan koordinat ROI Cropping (skala 0.0 – 1.0):</strong><br>
-                            • <strong>Batas Kiri (x0)</strong> &amp; <strong>Batas Kanan (x1)</strong>: posisi tepi kiri &amp; kanan kotak dihitung dari sisi kiri foto.<br>
-                            • <strong>Batas Atas (y0)</strong> &amp; <strong>Batas Bawah (y1)</strong>: posisi tepi atas &amp; bawah kotak dihitung dari sisi atas foto.<br>
+                            <strong>Panduan koordinat ROI Cropping (skala 0.0 - 1.0):</strong><br>
+                            - <strong>Batas Kiri (x0)</strong> &amp; <strong>Batas Kanan (x1)</strong>: posisi tepi kiri &amp; kanan kotak dihitung dari sisi kiri foto.<br>
+                            - <strong>Batas Atas (y0)</strong> &amp; <strong>Batas Bawah (y1)</strong>: posisi tepi atas &amp; bawah kotak dihitung dari sisi atas foto.<br>
                             <em>Contoh: x0=0.20, x1=0.80 berarti kotak berada di tengah secara horizontal.</em>
                         </div>
                     </div>
@@ -1159,16 +1185,16 @@ def main() -> None:
         run_clicked = st.button("Jalankan Prediksi", use_container_width=True, disabled=not files)
 
         if files:
-            sig = _upload_signature(files, force_path_b, manual_box, manual_conf)
+            sig = _upload_signature(files, routing_mode, manual_box, manual_conf)
             if run_clicked:
                 pil_items = [(f.name, Image.open(f)) for f in files]
-                boxes = [(manual_box, manual_conf) for _ in pil_items]
+                boxes = [(manual_box, manual_conf) for _ in pil_items] if routing_mode == "manual" else None
                 prog = st.progress(0.0)
                 t0 = time.perf_counter()
                 result = predict_frames(
                     pil_items,
                     bundle,
-                    force_path_b=force_path_b,
+                    routing_mode=routing_mode,
                     boxes=boxes,
                     progress_callback=lambda done, tot: prog.progress(done / max(tot, 1)),
                 )
@@ -1178,18 +1204,29 @@ def main() -> None:
                 st.session_state["last_result"] = result
                 st.session_state["last_elapsed"] = elapsed_s
 
+            preview_result: BurstInferenceResult | None = (
+                st.session_state.get("last_result")
+                if st.session_state.get("last_sig") == sig
+                else None
+            )
             st.markdown('<div class="panel-kicker" style="margin-top:0.85rem;">Preview Unggahan</div>', unsafe_allow_html=True)
             if len(files) == 1:
-                prev_img = ImageOps.exif_transpose(Image.open(files[0])).convert("RGB")
-                if manual_box is not None:
-                    prev_img = draw_box_preview(prev_img, manual_box)
+                if preview_result is not None:
+                    prev_img = preview_result.frames[0].preprocessed.preview_original
+                else:
+                    prev_img = ImageOps.exif_transpose(Image.open(files[0])).convert("RGB")
+                    if routing_mode == "manual" and manual_box is not None:
+                        prev_img = draw_box_preview(prev_img, manual_box)
                 st.image(prev_img, caption=files[0].name, use_container_width=True)
             else:
                 cols_prev = st.columns(min(len(files), 3), gap="small")
                 for idx, f in enumerate(files[:6]):
-                    thumb = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
-                    if manual_box is not None:
-                        thumb = draw_box_preview(thumb, manual_box)
+                    if preview_result is not None and idx < len(preview_result.frames):
+                        thumb = preview_result.frames[idx].preprocessed.preview_original
+                    else:
+                        thumb = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+                        if routing_mode == "manual" and manual_box is not None:
+                            thumb = draw_box_preview(thumb, manual_box)
                     cols_prev[idx % min(len(files), 3)].image(
                         thumb,
                         caption=f.name,
@@ -1203,7 +1240,7 @@ def main() -> None:
         active_result: BurstInferenceResult | None = None
         elapsed_s = 0.0
         if files:
-            sig = _upload_signature(files, force_path_b, manual_box, manual_conf)
+            sig = _upload_signature(files, routing_mode, manual_box, manual_conf)
             if st.session_state.get("last_sig") == sig:
                 active_result = st.session_state.get("last_result")
                 elapsed_s = float(st.session_state.get("last_elapsed", 0.0))
