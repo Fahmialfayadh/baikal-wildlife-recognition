@@ -61,8 +61,17 @@
         if i < authors.len() - 1 { text(size: 10pt)[, ] }
       }
       #v(0.55em)
+      #let unique-affils = ()
+      #let unique-markers = ()
       #for a in authors {
-        text(size: 8pt, style: "italic")[#super[#a.marker] #a.affiliation]
+        if not unique-affils.contains(a.affiliation) {
+          let markers = authors.filter(x => x.affiliation == a.affiliation).map(x => x.marker)
+          unique-affils.push(a.affiliation)
+          unique-markers.push(markers.join(","))
+        }
+      }
+      #for (i, affil) in unique-affils.enumerate() {
+        text(size: 8pt, style: "italic")[#super(unique-markers.at(i)) #affil]
         linebreak()
       }
     ]

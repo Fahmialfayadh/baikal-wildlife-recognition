@@ -9,9 +9,29 @@
   ],
   authors: (
     (
-      name: "Nama Penulis",
+      name: "Fahmi Alfayadh (5054251015)",
       marker: "1",
-      affiliation: "Departemen, Universitas, Kota, Negara",
+      affiliation: "Departemen Rekayasa Kecerdasan Artifisial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
+    ),
+    (
+      name: "Muhammad Azka Ananta Khairon (5054251004)",
+      marker: "2",
+      affiliation: "Departemen Rekayasa Kecerdasan Artifisial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
+    ),
+    (
+      name: "Rakha Makarim (5054251010)",
+      marker: "3",
+      affiliation: "Departemen Rekayasa Kecerdasan Artifisial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
+    ),
+    (
+      name: "Suhail Ainur Rofiq (5054251046)",
+      marker: "4",
+      affiliation: "Departemen Rekayasa Kecerdasan Artifisial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
+    ),
+    (
+      name: "Sulaiman Faiz Tsaqib (5054251048)",
+      marker: "5",
+      affiliation: "Departemen Rekayasa Kecerdasan Artifisial, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia",
     ),
   ),
   abstract: [
@@ -40,10 +60,7 @@ Data kamera jebak pada subset Baikal PACTraD dicirikan oleh rangkaian burst citr
 (record 20475463). Data yang masuk ke manifest penelitian ini dibatasi melalui
 kurasi yang dijelaskan pada Bagian 4.1.
 
-*Ketersediaan kode.* Kode Stage 0 sampai Stage 3 dan pipeline reliabilitas fuzzy tersedia di
-repositori proyek, bersama skrip untuk memeriksa split dan pruning. Artefak
-pemodelan Stage 2 berupa metrik dan matriks konfusi tersimpan pada
-`artifact/stage2/`.
+*Ketersediaan kode, demo, dan visualisasi.* Kode sumber dari Stage 0 hingga Stage 3 beserta pipeline reliabilitas fuzzy dapat diakses melalui repositori GitHub pada \ #link("https://github.com/Fahmialfayadh/baikal-wildlife-recognition")[github.com/Fahmialfayadh/baikal-wildlife-recognition]. Antarmuka visualisasi dan _deployment_ model tersedia secara daring di \ #link("https://karimwon206--baikal-wildlife-recognition-web.us-east.modal.run/")[Modal App Deployment], sedangkan video demonstrasi aplikasi dapat disaksikan melalui \ #link("https://youtu.be/foQMo3JK6K0")[YouTube Video Demo]. Artefak pemodelan Stage 2 berupa metrik dan matriks konfusi tersimpan pada `artifact/stage2/`.
 
 *Status eksperimen.* Seluruh tahap selesai dijalankan. Angka pada naskah
 merujuk pada artefak hasil Stage 2, Stage 3, dan pipeline reliabilitas yang tersimpan di
